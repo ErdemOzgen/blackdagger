@@ -1,41 +1,53 @@
-Quick Start Guide
-=================
+Run and inspect your first workflow
+===================================
 
-.. contents::
-    :local:
+Start :doc:`installation` with a disposable workspace. Open the printed
+URL and check for **API ready**. These exercises use embedded data.
 
-1. Launch the Web UI
----------------------
+A calculation you can check
+---------------------------
 
-Start the server with the command ``blackdagger start-all`` or ``blackdagger server`` and browse to http://127.0.0.1:8080 to explore the Web UI.
+#. Open **Library**. Select **Response times** and **Use template**.
+   The editor displays a new workflow ID at revision 1. A copy has no runs.
+#. Select **Validate**. Check that the graph has three steps. Select **Start**.
+#. In **Masked output**, verify six samples, a minimum of 73 and a maximum
+   of 112. Select a step to isolate its line. Choose **Run summary** for all lines.
+#. Open **History** and select the attempt. Compare the ID, revision and
+   status. **YAML** shows the definition recorded with this attempt.
+#. Open **Wiki** for that workflow, add a note about the expected range,
+   preview it and save. Return to the workflow from the sidebar.
 
-*Note: The server will be started on port* ``8080`` *by default. You can change the port by passing* ``--port`` *option. See* :ref:`Host and Port Configuration` *for more details.*
+For an independent check, run the summary command against the same directory
+from another terminal.
 
-2. Create a New DAG
--------------------
+.. code-block:: console
 
-Navigate to the DAG List page by clicking the menu in the left panel of the Web UI. Then create a DAG by clicking the ``New`` button at the top of the page. Enter a name for the DAG (e.g. ``example-dag``) and click the ``Create`` button.
+   $ bin/management -data "Demo Workspace" summary
 
-*Note: DAG (YAML) files will be placed in ~/.config/blackdagger/dags by default. See* :ref:`Configuration Options` *for more details.*
+On Windows use ``.\blackdagger.exe`` in place of ``bin/management``.
+Find the entry with the workflow ID from the editor. Its run ID and state
+should match the browser. The output also includes the original demo.
 
-3. Edit the DAG
----------------
+A decision you can inspect
+--------------------------
 
-Go to the ``SPEC`` Tab and hit the ``Edit`` button. Copy & Paste the following YAML code into the editor.
+Choose **Library → New review workflow**. The first two steps count orders
+and distinct customers. **validate** depends on both. Start the workflow.
+The **release** step waits for your decision and **publish** is pending.
 
-.. code-block:: yaml
+* Choose **Approve** to save an artifact called ``summary`` for this run.
+* Choose **Reject** on a fresh attempt to see a failed run. **Retry** links
+  the new attempt to its parent on the same revision.
+* Choose **Stop** while waiting to cancel. A fresh start creates a separate run.
 
-    schedule: "* * * * *" # Run the DAG every minute
-    steps:
-      - name: s1
-        command: echo Hello blackdagger
-      - name: s2
-        command: echo done!
-        depends:
-          - s1
+Inspect the timing rows and the activity strip in :doc:`components/management`.
+The example writes only to the local workspace. Try the same exercise through
+:doc:`components/commands`.
 
-4. Execute the DAG
--------------------
+Already using classic DAGs?
+----------------------------
 
-You can execute the example by pressing the `Start` button. You can see "Hello blackdagger" in the log page in the Web UI.
-
+Open :doc:`web_interface`, choose **DAGs**, open a reviewed file and read
+**Spec** and **History**. Use :doc:`cli` for the classic command forms.
+The :doc:`scheduler` can start jobs automatically. The exercises above do
+not require it.

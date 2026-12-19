@@ -1,129 +1,67 @@
 .. _REST API:
 
-REST API Docs
-=============
+Classic REST API v1
+===================
 
-blackdagger server provides simple APIs to query and control workflows.
+The classic server uses ``/api/v1`` by default. The contract is
+``api.v1.yaml`` at the repository root. Portable management has its own
+:doc:`components/api`. Use only a server and node you administer. The
+classic browser and API share :doc:`auth` and :doc:`api_token` settings.
 
-See the `OpenAPI Schema for blackdagger <https://github.com/ErdemOzgen/blackdagger/blob/main/swagger.yaml>`_ for more details.
+Read operations
+---------------
 
-**Endpoint** : `localhost:8080` (default)
+Send ``Accept: application/json``. The following paths are relative to the
+configured v1 API prefix.
 
-**Required HTTP header** :
-   ``Accept: application/json``
+.. list-table::
+   :header-rows: 1
+   :widths: 32 68
 
-API Endpoints
--------------
-This document provides information about the following endpoints:
+   * - Request
+     - Inputs and result
+   * - ``GET /dags``
+     - Optional ``page``, ``limit``, ``searchName`` and ``searchTag``.
+       Inspect ``DAGs``, ``PageCount``, ``HasError`` and ``Errors``.
+   * - ``GET /dags/{dagId}``
+     - Select ``tab`` from ``status``, ``spec``, ``history``, ``log`` or
+       ``scheduler-log``. Supply ``file`` and ``step`` for the selected log
+       when needed. Treat definitions and log content as private.
+   * - ``GET /search``
+     - Required ``q`` string. Returns matches across DAGs.
+   * - ``GET /tags``
+     - List tags available for filtering.
 
-Show DAGs `GET /api/v1/dags/`
------------------------------
+For example, on a server with a reviewed DAG named ``example``, the browser
+can request the following paths.
 
-Return a list of available DAGs.
+.. code-block:: text
 
-URL
-  : ``/api/v1/dags/``
+   /api/v1/dags?page=1&limit=10
+   /api/v1/dags/example?tab=spec
+   /api/v1/dags/example?tab=history
+   /api/v1/search?q=example
+   /api/v1/tags
 
-Method
-  : ``GET``
+Use the identifier returned by the server, encoded as one path segment.
+Select a configured node using ``remoteNode`` where supported. The default
+is the local node. A successful response may still contain per-DAG errors.
+Inspect those before treating the returned collection as complete.
 
-Header
-  : ``Accept: application/json``
+Changes
+-------
 
-Query Parameters:
+Use the classic web controls for interactive changes. Existing API clients
+should send JSON bodies according to ``api.v1.yaml`` and check the response
+before changing their displayed state.
 
-- ``group=[string]`` where group is the subdirectory name that the DAG is in.
+* ``POST /dags`` creates a file using action ``new`` and a name in ``value``.
+* ``POST /dags/{dagId}`` accepts ``start``, ``suspend``, ``stop``, ``retry``,
+  ``mark-success``, ``mark-failed``, ``save`` and ``rename``. The body
+  uses ``action`` and applicable fields ``value``, ``requestId``, ``step``
+  or ``params``. Check the request ID before retrying or correcting a step.
+* ``DELETE /dags/{dagId}`` removes a definition. Confirm the selected node
+  and preserve a separate backup.
 
-Success Response
-~~~~~~~~~~~~~~~~~
-
-Code: ``200 OK``
-
-Response Body
-~~~~~~~~~~~~~
-
-
-Show Workflow Detail `GET /api/v1/dags/:name`
----------------------------------------------
-
-Return details about the specified workflow.
-
-URL
-  : ``/api/v1/dags/:name``
-
-URL Parameters
-  :name: [string] - Name of the DAG.
-
-Method
-  : ``GET``
-
-Header
-  : ``Accept: application/json``
-
-Success Response
-~~~~~~~~~~~~~~~~~
-
-Code: ``200 OK``
-
-Response Body
-~~~~~~~~~~~~~
-
-TBU
-
-
-Show Workflow Spec `GET /api/v1/dags/:name/spec`
-------------------------------------------------
-
-Return the specifications of the specified workflow.
-
-URL
-  : ``/api/v1/dags/:name/spec``
-
-URL Parameters
-  :name: [string] - Name of the DAG.
-
-Method
-  : ``GET``
-
-Header
-  : ``Accept: application/json``
-
-Success Response
-~~~~~~~~~~~~~~~~~
-
-Code: ``200 OK``
-
-Response Body
-~~~~~~~~~~~~~
-
-TBU
-
-
-Submit Workflow Action `POST /api/v1/dags/:name`
-------------------------------------------------
-
-Submit an action to a specified workflow.
-
-URL
-  : ``/api/v1/dags/:name``
-
-URL Parameters
-  :name: [string] - Name of the DAG.
-
-Form Parameters
-  :action: [string] - Specify 'start', 'stop', or 'retry'.
-  :request-id: [string] - Required if action is 'retry'.
-  :params: [string] - Parameters for the DAG execution.
-
-Method
-  : ``POST``
-
-Success Response
-~~~~~~~~~~~~~~~~~
-
-Code: ``200 OK``
-
-Response Body
-~~~~~~~~~~~~~
-
-TBU
+An unavailable live status does not establish that the job failed.
+Check history before repeating a request after a timeout.

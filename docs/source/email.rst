@@ -1,7 +1,10 @@
 Sending Email Notifications
 ===========================
 
-Email notifications can be sent when a DAG finished with an error or successfully. To do so, you can set the ``smtp`` field and related fields in the DAG specs. You can use any email delivery services (e.g. Sendgrid, Mailgun, etc).
+The classic runtime can notify a configured SMTP recipient on success
+or failure. Keep credentials outside version control and check whether
+logs may be shared before attaching them. The portable evidence export
+is a local download and does not send email.
 
 .. code-block:: yaml
 
@@ -12,23 +15,23 @@ Email notifications can be sent when a DAG finished with an error or successfull
 
     # SMTP server settings
     smtp:
-      host: "smtp.foo.bar"
+      host: "smtp.example.invalid"
       port: "587"
       username: "<username>"
       password: "<password>"
 
     # Error mail configuration
     errorMail:
-      from: "foo@bar.com"
-      to: "foo@bar.com"
+      from: "ops@example.invalid"
+      to: "ops@example.invalid"
       prefix: "[Error]"
-      attachLogs: true
+      attachLogs: false
 
     # Info mail configuration
     infoMail:
-      from: "foo@bar.com"
-      to: "foo@bar.com"
+      from: "ops@example.invalid"
+      to: "ops@example.invalid"
       prefix: "[Info]"
-      attachLogs: true
+      attachLogs: false
 
 If you want to use the same settings for all DAGs, set them to the :ref:`base configuration`.

@@ -187,12 +187,10 @@ func (e *client) GetStatusByRequestID(workflow *dag.DAG, requestID string) (
 	if err != nil {
 		return nil, err
 	}
-	status, _ := e.GetCurrentStatus(workflow)
-	if status != nil && status.RequestID != requestID {
-		// if the request id is not matched then correct the status
-		ret.Status.CorrectRunningStatus()
+	if live, err := e.currentStatus(workflow); err == nil && live.RequestID == requestID {
+		return live, nil
 	}
-	return ret.Status, err
+	return ret.Status, nil
 }
 
 func (*client) currentStatus(workflow *dag.DAG) (*model.Status, error) {
@@ -217,7 +215,7 @@ func (e *client) GetLatestStatus(workflow *dag.DAG) (*model.Status, error) {
 	if err != nil {
 		return model.NewStatusDefault(workflow), err
 	}
-	status.CorrectRunningStatus()
+	// Preserve the last recorded state for v1. The v2 summary reports freshness separately.
 	return status, nil
 }
 

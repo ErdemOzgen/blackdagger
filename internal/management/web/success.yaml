@@ -1,0 +1,14 @@
+name: qa-summary
+steps:
+  - name: count
+    executor: jq
+    command: '.items | length'
+    script: |
+      {"items":[1,2,3]}
+  - name: total
+    depends:
+      - count
+    executor: jq
+    command: '.items | add'
+    script: |
+      {"items":[1,2,3]}

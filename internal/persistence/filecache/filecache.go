@@ -20,7 +20,9 @@ type Entry[T any] struct {
 // TODO: Consider replacing this with golang-lru:
 // https://github.com/hashicorp/golang-lru
 type Cache[T any] struct {
+	mu       sync.Mutex
 	entries  sync.Map
+	stopOnce sync.Once
 	capacity int
 	ttl      time.Duration
 	items    atomic.Int32
@@ -36,12 +38,13 @@ func New[T any](cap int, ttl time.Duration) *Cache[T] {
 }
 
 func (c *Cache[T]) Stop() {
-	close(c.stopCh)
+	c.stopOnce.Do(func() { close(c.stopCh) })
 }
 
 func (c *Cache[T]) StartEviction() {
 	go func() {
 		timer := time.NewTimer(time.Minute)
+		defer timer.Stop()
 		for {
 			select {
 			case <-timer.C:
@@ -55,6 +58,8 @@ func (c *Cache[T]) StartEviction() {
 }
 
 func (c *Cache[T]) evict() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.entries.Range(func(key, value any) bool {
 		entry := value.(Entry[T])
 		if time.Now().After(entry.ExpiresAt) {
@@ -73,24 +78,30 @@ func (c *Cache[T]) evict() {
 }
 
 func (c *Cache[T]) StopEviction() {
-	c.stopCh <- struct{}{}
+	c.Stop()
 }
 
 func (c *Cache[T]) Store(fileName string, data T, fi os.FileInfo) {
-	c.items.Add(1)
-	c.entries.Store(
-		fileName, newEntry(data, fi.Size(), fi.ModTime().Unix(), c.ttl))
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, loaded := c.entries.Swap(fileName, newEntry(data, fi.Size(), fi.ModTime().UnixNano(), c.ttl)); !loaded {
+		c.items.Add(1)
+	}
 }
 
 func (c *Cache[T]) Invalidate(fileName string) {
-	c.items.Add(-1)
-	c.entries.Delete(fileName)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.entries.LoadAndDelete(fileName); ok {
+		c.items.Add(-1)
+	}
 }
 
 func (c *Cache[T]) LoadLatest(
 	fileName string, loader func() (T, error),
 ) (T, error) {
-	stale, lastModified, err := c.IsStale(fileName, c.Entry(fileName))
+	entry := c.Entry(fileName)
+	stale, lastModified, err := c.IsStale(fileName, entry)
 	if err != nil {
 		var zero T
 		return zero, err
@@ -104,8 +115,6 @@ func (c *Cache[T]) LoadLatest(
 		c.Store(fileName, data, lastModified)
 		return data, nil
 	}
-	item, _ := c.entries.Load(fileName)
-	entry := item.(Entry[T])
 	return entry.Data, nil
 }
 
@@ -134,8 +143,8 @@ func (*Cache[T]) IsStale(
 	if err != nil {
 		return true, fi, fmt.Errorf("failed to stat file %s: %w", fileName, err)
 	}
-	t := fi.ModTime().Unix()
-	return entry.LastModified < t || entry.Size != fi.Size(), fi, nil
+	t := fi.ModTime().UnixNano()
+	return entry.ExpiresAt.IsZero() || entry.LastModified != t || entry.Size != fi.Size(), fi, nil
 }
 
 func newEntry[T any](

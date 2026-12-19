@@ -6,7 +6,39 @@ Executors
 .. contents::
     :local:
 
-The `executor` field provides different execution methods for each step. These executors are responsible for executing the commands or scripts specified in the command or script field of the step. Below are the available executors and their use cases.
+This reference covers the **classic engine**. Portable management uses
+:doc:`components/blackdagger-yamls`. A classic executor can use external
+programs, services or credentials. Availability in the registry does not
+imply that a dependency is installed or verified on this host.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 37 63
+
+   * - Classic executor
+     - Purpose
+   * - ``command``
+     - Default command or script on the classic worker
+   * - ``jq``
+     - Process JSON data within a step
+   * - ``subworkflow``
+     - Invoke a child DAG through the classic ``run`` field
+   * - ``docker``
+     - A job in a container on an existing Docker engine
+   * - ``http``, ``webhook``
+     - HTTP integration or lifecycle notification
+   * - ``mail``
+     - Message delivery using configured mail settings
+   * - ``ssh``, ``winrm``
+     - Existing managed remote hosts. A WinRM adapter does not provide
+       a Windows scheduler or a browser shell.
+   * - ``terraform``, ``ansible``
+     - Integrations with installed infrastructure tools
+
+See :doc:`roadmap_features/01_executors` for the classic integration
+reference and :doc:`roadmap_features/04_lifecycle_callbacks` for callbacks.
+Treat external examples as reference material. Use the embedded library
+for the offline walkthrough.
 
 At :ref:`Examples`, you can find a collection of sample DAGs that demonstrate how to use executors.
 
@@ -15,84 +47,16 @@ At :ref:`Examples`, you can find a collection of sample DAGs that demonstrate ho
 Running Docker Containers
 -------------------------
 
-*Note: It requires Docker daemon running on the host.*
+The classic ``docker`` executor needs authorized access to a Docker engine.
+The executor pulls an image by default. For local work, prepare a reviewed
+image in advance and set ``pull: false``. Set ``autoRemove: true`` to request
+cleanup after execution. See :ref:`Examples` for a local step.
 
-The `docker` executor allows us to run Docker containers instead of bare commands. This can be useful for running commands in isolated environments or for reproducibility purposes.
-
-In the example below, it pulls and runs `Deno's docker image <https://hub.docker.com/r/denoland/deno>`_ and prints 'Hello World'.
-
-.. code-block:: yaml
-
-   steps:
-     - name: deno_hello_world
-       executor:
-         type: docker
-         config:
-           image: "denoland/deno:1.10.3"
-           autoRemove: true
-       command: run https://examples.deno.land/hello-world.ts
-
-Example Log output:
-
-.. image:: https://raw.githubusercontent.com/ErdemOzgen/blackdagger/main/examples/images/docker.png
-
-Configuring Container Volumes, Environment Variables, and More
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-You can config the Docker container (e.g., `volumes`, `env`, etc) by passing more detailed options.
-
-For example:
-
-.. code-block:: yaml
-
-    steps:
-      - name: deno_hello_world
-        executor:
-          type: docker
-          config:
-            image: "denoland/deno:1.10.3"
-            container:
-              volumes:
-                /app:/app:
-              env:
-                - FOO=BAR
-            host:
-              autoRemove: true
-        command: run https://examples.deno.land/hello-world.ts
-
-See the Docker's API documentation for all available options.
-
-- For `container`, see `ContainerConfig <https://pkg.go.dev/github.com/docker/docker/api/types/container#Config>`_.
-- For `host`, see `HostConfig <https://pkg.go.dev/github.com/docker/docker/api/types/container#HostConfig>`_.
-
-
-Running Containers on the Host's Docker Environment
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-If you are running `blackdagger` using a container, you need the setup below.
-
-1. Run a `socat` conainer with the command below.
-
-.. code-block:: sh
-
-    docker run -v /var/run/docker.sock:/var/run/docker.sock -p 2376:2375 bobrik/socat TCP4-LISTEN:2375,fork,reuseaddr UNIX-CONNECT:/var/run/docker.sock
-
-2. Then you can set the `DOCKER_HOST` environment as follows.
-
-.. code-block:: yaml
-
-    env:
-      - DOCKER_HOST : "tcp://host.docker.internal:2376"
-    steps:
-      - name: deno_hello_world
-        executor:
-          type: docker
-          config:
-            image: "denoland/deno:1.10.3"
-            autoRemove: true
-        command: run https://examples.deno.land/hello-world.ts
-
-For more details, see `this page <https://forums.docker.com/t/remote-api-with-docker-for-mac-beta/15639/2>`_.
+Use ``container`` for container configuration such as environment entries
+and ``host`` for host settings such as resource limits. Review the
+permissions of the account running the classic scheduler. Leave the engine
+socket and administrative ports out of the management container.
+:doc:`docker` and :doc:`docker-compose` cover that separate image.
 
 Making HTTP Requests
 --------------------
@@ -109,11 +73,11 @@ Behavior notes:
 
    steps:
      - name: send POST request
-       command: POST https://foo.bar.com
+       command: POST https://service.example.invalid/submit
        executor:
          type: http
          config:
-           timeout: 10,
+           timeout: 10
            headers:
              Authorization: "Bearer $TOKEN"
            silent: true # If silent is true, it outputs response body only.
@@ -212,7 +176,7 @@ Example:
 .. code-block:: yaml
 
     smtp:
-      host: "smtp.foo.bar"
+      host: "smtp.example.invalid"
       port: "587"
       username: "<username>"
       password: "<password>"
@@ -226,20 +190,10 @@ Example:
           config:
             to: <to address>
             from: <from address>
-            subject: "Exciting New Features Now Available"
+            subject: "Monthly summary ready"
             message: |
-              Hello [RECIPIENT],
-
-              We hope you're enjoying your experience with MyApp!
-              We're thrilled to announce that [] v2.0 is now available,
-              and we've added some fantastic new features based on your
-              valuable feedback.
-
-              Thank you for choosing MyApp and for your continued support.
-              We look forward to hearing from you and providing you with
-              an even better MyApp experience.
-
-              Best regards,
+              The monthly summary is ready for review.
+              Check the workflow history for the recorded result.
 
 Executing jq Command
 ---------------------
@@ -293,73 +247,16 @@ Formatting JSON
 Command Execution over SSH
 --------------------------
 
-The `ssh` executor allows us to execute commands on remote hosts over SSH.
-Instead of `key`, you can use `password` field and enter your password of your remote host.
-
-.. code-block:: yaml
-
-    steps:
-      - name: step1
-        executor: 
-          type: ssh
-          config:
-            user: blackdagger
-            ip: XXX.XXX.XXX.XXX
-            port: 22
-            key: /Users/blackdagger/.ssh/private.pem
-        command: /usr/sbin/ifconfig
-
-To run multiple commands at the same time, use the example below:
-
-.. code-block:: yaml
-
-    steps:
-      - name: step1
-        executor: 
-          type: ssh
-          config:
-            user: blackdagger
-            ip: XXX.XXX.XXX.XXX
-            port: 22
-            key: /Users/blackdagger/.ssh/private.pem
-        script: |
-          echo "Executing multiple commands:"
-          cp /etc/resolv.conf /tmp/x
-          cat /tmp/x
+The classic ``ssh`` adapter uses a managed host, port, user and credential
+configuration for a DAG step. Review endpoint identity, permissions and
+the handling of output with the administrator of that installation. Keep
+credentials out of checked-in DAGs and shared logs.
 
 Command Execution over WinRM
 ----------------------------
 
-The `winrm` executor allows us to execute commands on remote Windows hosts over the WinRM protocol.
-
-.. code-block:: yaml
-
-    steps:
-      - name: step1
-        executor: 
-          type: winrm
-          config:
-            user: blackdagger
-            password: yourpassword
-            ip: XXX.XXX.XXX.XXX
-            port: 5985
-        command: ipconfig
-
-To run multiple commands at the same time, use the example below:
-
-.. code-block:: yaml
-
-    steps:
-      - name: step1
-        executor: 
-          type: winrm
-          config:
-            user: blackdagger
-            password: yourpassword
-            ip: XXX.XXX.XXX.XXX
-            port: 5985
-        script: |
-            Write-Host "Executing multiple commands:"
-            Get-ChildItem C:\Windows
-            ipconfig
-
+The classic ``winrm`` adapter targets an existing managed Windows service.
+It requires separate operating system configuration and access rights.
+Verify transport and identity settings before use. This integration is
+independent of the Windows x64 management executable. See :doc:`platforms`
+for runtime coverage.

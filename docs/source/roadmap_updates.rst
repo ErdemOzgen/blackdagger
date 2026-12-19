@@ -1,7 +1,9 @@
 Roadmap Delivery Updates (2026-06)
 ==================================
 
-Roadmap updates are documented as separate feature pages.
+These pages record earlier work on the classic engine. Use :doc:`platforms`
+and :doc:`components/verification` for the current candidate and platform
+coverage. Historical validation does not certify the portable runtime.
 
 .. toctree::
    :maxdepth: 1

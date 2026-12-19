@@ -1,0 +1,16 @@
+name: qa-cycle
+steps:
+  - name: first
+    depends:
+      - second
+    executor: jq
+    command: '.value'
+    script: |
+      {"value":1}
+  - name: second
+    depends:
+      - first
+    executor: jq
+    command: '.value'
+    script: |
+      {"value":2}

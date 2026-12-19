@@ -40,6 +40,12 @@ function DashboardTimechart({ data: input }: Props) {
         if (end && end != '-') {
           to = moment(end).unix();
         }
+        if (
+          !Number.isFinite(startUnix) ||
+          !Number.isFinite(to) ||
+          to < startUnix
+        )
+          return;
         ret.push({
           name: status.Name,
           status: status.Status,
@@ -54,19 +60,28 @@ function DashboardTimechart({ data: input }: Props) {
   }, [input]);
 
   const now = moment();
+  if (!data.length)
+    return (
+      <p className="no-runs" role="status">
+        No runs to display today.
+      </p>
+    );
   const shouldScroll = data.length >= 40;
   // Generating tick values for the XAxis
-  const tickValues = Array.from({ length: 24 }, (_, index) => now.startOf('day').add(index, 'hours').unix());
+  const tickValues = Array.from({ length: 24 }, (_, index) =>
+    now.startOf('day').add(index, 'hours').unix()
+  );
 
   return (
     <TimelineWrapper shouldScroll={shouldScroll}>
       <ResponsiveContainer
         width="100%"
         minHeight={shouldScroll ? data.length * 12 : undefined}
-        height={shouldScroll ? undefined : '90%'}
+        height={shouldScroll ? undefined : 320}
       >
         <BarChart data={data} layout="vertical">
           <XAxis
+            stroke="#bdbdbd"
             tickFormatter={(unixTime) => moment.unix(unixTime).format('HH:mm')}
             type="number"
             dataKey="values"
@@ -74,10 +89,15 @@ function DashboardTimechart({ data: input }: Props) {
             ticks={tickValues}
           />
           <YAxis dataKey="name" type="category" hide />
-          <Bar dataKey="values" fill="lightblue" minPointSize={2}>
+          <Bar dataKey="values" fill="#888" minPointSize={2}>
             {data.map((entry, index) => (
               // Use statusColorMapping for setting the cell colors based on status
-              <Cell key={`cell-${index}`} fill={statusColorMapping[entry.status]?.backgroundColor || '#ccc'} />
+              <Cell
+                key={`cell-${index}`}
+                fill={
+                  statusColorMapping[entry.status]?.backgroundColor || '#ccc'
+                }
+              />
             ))}
             {/* Set the LabelList fill color to bone white */}
             <LabelList dataKey="name" position="center" fill="#E3DAC9" />
@@ -87,9 +107,6 @@ function DashboardTimechart({ data: input }: Props) {
     </TimelineWrapper>
   );
 }
-
-
-
 
 function TimelineWrapper({
   children,
@@ -103,7 +120,7 @@ function TimelineWrapper({
       sx={{
         width: '100%',
         maxWidth: '100%',
-        height: '90%',
+        height: 480,
         overflow: 'auto',
       }}
     >

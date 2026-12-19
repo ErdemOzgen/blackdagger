@@ -97,6 +97,10 @@ func TestAsyncSinkQueueFull(t *testing.T) {
 
 	err = async.Forward(context.Background(), Record{Line: "c"})
 	require.ErrorIs(t, err, ErrQueueFull)
+	for range 9 {
+		require.ErrorIs(t, async.Forward(context.Background(), Record{}), ErrQueueFull)
+	}
+	require.Equal(t, uint64(10), async.Stats().Dropped)
 }
 
 func TestAsyncSinkLogsRetryAndFailure(t *testing.T) {

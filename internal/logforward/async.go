@@ -14,11 +14,12 @@ var (
 )
 
 type AsyncOptions struct {
-	QueueSize      int
-	MaxRetries     int
-	InitialBackoff time.Duration
-	MaxBackoff     time.Duration
-	Logger         AsyncEventLogger
+	SourcesDirectory string
+	QueueSize        int
+	MaxRetries       int
+	InitialBackoff   time.Duration
+	MaxBackoff       time.Duration
+	Logger           AsyncEventLogger
 }
 
 type AsyncEventLogger interface {
@@ -46,10 +47,11 @@ type AsyncSnapshot struct {
 }
 
 type AsyncSink struct {
-	sink  Sink
-	opts  AsyncOptions
-	queue chan Record
-	done  chan struct{}
+	sink         Sink
+	opts         AsyncOptions
+	queue        chan Record
+	done         chan struct{}
+	snapshotDone chan struct{}
 
 	mu     sync.Mutex
 	closed bool
@@ -80,6 +82,10 @@ func NewAsyncSink(sink Sink, opts AsyncOptions) *AsyncSink {
 		opts:  opts,
 		queue: make(chan Record, opts.QueueSize),
 		done:  make(chan struct{}),
+	}
+	if opts.SourcesDirectory != "" {
+		a.snapshotDone = make(chan struct{})
+		go a.publishDrops()
 	}
 	go a.worker()
 	return a
@@ -134,6 +140,13 @@ func (a *AsyncSink) Close(ctx context.Context) error {
 
 	select {
 	case <-a.done:
+		if a.snapshotDone != nil {
+			select {
+			case <-a.snapshotDone:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()

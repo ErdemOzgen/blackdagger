@@ -1,68 +1,49 @@
-Web Interface
-=============
+Classic web interface
+=====================
 
-.. contents::
-    :local:
+Start the classic :doc:`cli` server on Linux or macOS. Verify the selected
+node in the top bar before editing or starting a DAG. The classic interface
+and :doc:`components/management` use the same English navigation, dark
+colors and responsive dashboard. Each application has its own data.
 
-Dashboard
----------
+To watch GoTTY measurements, enable :doc:`components/system-terminal`,
+sign in with Basic authentication and choose the **local** node.
+**System Terminal** appears below **Timeline**. It shows the Classic
+process only. Changing to a remote node removes that control.
 
-Main index page of Blackdagger. It shows DAG status and timeline for all DAGs.
+Dashboard and Timeline
+----------------------
 
-.. image:: _static/dashboard.png
-   :alt: Dashboard
+Status counts include all pages returned by the selected server.
+Choose a card to filter the list and **All** to clear it. A workflow with
+no runs appears as idle. Open a row or type a workflow ID and press Enter.
+**Timeline** shows today's activity. **Manage** opens **DAGs**.
 
+Use the menu button to collapse or expand navigation. On a small screen
+navigation starts closed. Escape collapses it and returns focus to the
+button. The UI remains in English regardless of the browser language.
 
-DAG List
---------
+For live runtime output choose the local node and open
+:doc:`components/system-terminal` in the sidebar. This optional panel
+uses your authenticated BlackDagger session and stays on the same page.
 
-It shows all DAGs and the real-time status.
+Definitions and history
+-----------------------
 
-.. image:: _static/ui-dags.png
-   :alt: DAGs List
+#. Under **DAGs**, narrow the list by name or tag. Check the schedule and
+   suspension flag. **Search** finds text in definitions.
+#. **New** creates a DAG file. On an existing entry, open **Spec** to
+   inspect steps, dependencies and parameters. Review changes in the
+   editor before saving. See :doc:`yaml_format`.
+#. **Status** shows the graph and current step states. Check the selected
+   node and the request ID before using start, stop, retry or a manual status
+   correction. Suspension controls scheduling. It does not erase history.
+#. Open **History** to choose a past request. Use the step log for that
+   step's output and the scheduler log for scheduling information. Treat
+   classic logs as private. Portable output masking does not apply here.
 
-
-DAG Status
-----------
-
-It shows the real-time status, logs, and DAG configurations. You can edit DAG configurations in the browser.
-You can switch to the vertical graph with the button on the top right corner.
-
-.. image:: _static/ui-status.png
-   :alt: DAG Status
-
-
-DAG Spec
---------
-
-Provides detailed specifications of a DAG, including editable steps, conditions, parameters, and preconditions to define the workflow logic.
-
-.. image:: _static/ui-spec.png
-   :alt: DAG Spec
-
-
-Execution History
------------------
-
-It shows past execution results and logs.
-
-.. image:: _static/ui-history.png
-   :alt: Execution History
-
-
-DAG Execution Log
------------------
-
-It shows the detailed log and standard output of each execution and step.
-
-.. image:: _static/ui-logoutput.png
-   :alt: DAG Execution Log
-
-
-Search DAGs
------------
-
-It searches given text across all DAGs.
-
-.. image:: _static/ui-search.png
-   :alt: Search DAGs
+Renaming and deleting definitions change files at the selected node.
+Keep a backup before making changes and refresh the list after an operation.
+See :doc:`remote` for node configuration and :doc:`rest` for the associated
+v1 operations. For per-attempt source snapshots, runbooks and the workflow
+terminal, use :doc:`components/management`.

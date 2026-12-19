@@ -1,51 +1,19 @@
 .. _API Token:
 
-API Token
-=====================
+Classic API tokens
+==================
 
-.. contents::
-    :local:
+For a permitted classic API client, set ``BLACKDAGGER_IS_AUTHTOKEN=1``
+and provision ``BLACKDAGGER_AUTHTOKEN`` through the protected service
+environment. The corresponding configuration keys are ``isAuthToken`` and
+``authToken``. An empty token is invalid.
 
-To enable API token for BLACKDAGGER, follow these steps:
+The client sends its bearer token in the Authorization header for
+:doc:`rest`. Keep the token out of URLs, command histories and shared files.
+For interactive browser access to the same instance, configure :doc:`auth`
+as well. With both methods enabled, a valid Basic login or a valid bearer
+credential can authenticate a request. They are separate credentials.
 
-#. Set the environment variables to configure basic authentication:
-  
-   .. code-block:: bash
-  
-       export BLACKDAGGER_IS_AUTHTOKEN=1
-       export BLACKDAGGER_AUTHTOKEN="<arbitrary token string>"
-  
-   Replace ``<arbitrary token string>`` with a random string of your choice. This string will be used as the API token for Blackdagger.
-
-#. Alternatively, create a ``config.yaml`` file in the ``$BLACKDAGGER_HOME`` directory (default: ``$HOME/.config/blackdagger``) to override the default configuration values.
-
-   .. code-block:: yaml
-  
-       # API Token
-       isAuthToken: true
-       authToken: "<arbitrary token string>"
-
-#. You can enable HTTPS by configuring the following environment variables:
-
-   .. code-block:: bash
-  
-       export BLACKDAGGER_CERT_FILE="<path-to-cert-file>"
-       export BLACKDAGGER_KEY_FILE="<path-to-key-file>"
-  
-   Replace ``<path-to-cert-file>`` and ``<path-to-key-file>`` with the paths to your certificate and key files.
-
-   See :ref:`Configuration Options` for more information on the configuration file.
-
-#. Enable Basic Authentication as well if you want to use the Web UI along with the API token. **Without basic authentication config, you will not be able to access the Web UI.**
-
-   .. code-block:: bash
-  
-       export BLACKDAGGER_IS_BASICAUTH=1
-       export BLACKDAGGER_USERNAME="<username>"
-       export BLACKDAGGER_PASSWORD="<password>"
-  
-   Replace ``<username>`` and ``<password>`` with your username and password.
-
-   See :ref:`Basic Auth` for more information on the basic authentication.
-
-   See :ref:`REST API` for more information on the REST API.
+After rotation, restart the configured service and check that the old
+credential is rejected. The portable HTTP MCP key, browser password and
+Web Kit grants have separate lifecycles. See :doc:`components/api`.

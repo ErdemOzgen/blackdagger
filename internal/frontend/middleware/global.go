@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"strings"
 
@@ -10,7 +11,7 @@ import (
 )
 
 func SetupGlobalMiddleware(handler http.Handler) http.Handler {
-	next := cors(handler)
+	next := handler
 	next = middleware.RequestID(next)
 	if appLogger != nil {
 		next = logging(next)
@@ -29,7 +30,7 @@ func SetupGlobalMiddleware(handler http.Handler) http.Handler {
 			map[string]string{authBasic.Username: authBasic.Password},
 		)(next)
 	}
-	next = prefixChecker(next)
+	next = cors(prefixChecker(next))
 
 	return next
 }
@@ -107,12 +108,30 @@ func prefixChecker(next http.Handler) http.Handler {
 func cors(h http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Add("Access-Control-Allow-Origin", "*")
-			w.Header().Add("Access-Control-Allow-Methods", "*")
-			w.Header().Add("Access-Control-Allow-Headers", "*")
-			if r.Method == http.MethodOptions {
+			host, _, err := net.SplitHostPort(r.Host)
+			if err != nil {
+				host = r.Host
+			}
+			if authBasic == nil && authToken == nil && host != "localhost" && !net.ParseIP(host).IsLoopback() {
+				w.WriteHeader(http.StatusForbidden)
 				return
 			}
-			h.ServeHTTP(w, r)
+			w.Header().Add("Vary", "Origin")
+			if origin := r.Header.Get("Origin"); origin != "" {
+				scheme := "http://"
+				if r.TLS != nil {
+					scheme = "https://"
+				}
+				if origin != scheme+r.Host {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			}
+			if r.Method != http.MethodOptions {
+				h.ServeHTTP(w, r)
+			}
 		})
 }

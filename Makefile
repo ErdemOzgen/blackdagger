@@ -1,3 +1,7 @@
+.DEFAULT_GOAL := check
+.PHONY: check
+check:
+	python3 -B -m unittest -v test_distribution
 .PHONY: run run-server run-server-https run-scheduler test test-coverage lint build certs swagger
 
 ##############################################################################
@@ -26,15 +30,6 @@ LDFLAGS=-X 'main.version=$(VERSION)'
 
 # Application name
 APP_NAME=blackdagger
-
-# Docker image build configuration
-
-DOCKER_USERNAME=erdemozgen
-IMAGE_NAME=blackdagger
-FULL_IMAGE_NAME=$(DOCKER_USERNAME)/$(IMAGE_NAME):$(VERSION)
-LATEST_IMAGE_NAME=$(DOCKER_USERNAME)/$(IMAGE_NAME):latest
-BUILDER_NAME=mybuilder
-DOCKER_CMD := docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7,linux/arm64/v8 --build-arg VERSION=$(VERSION) --push --no-cache
 
 # Arguments for the tests
 GOTESTSUM_ARGS=--format=standard-quiet
@@ -140,27 +135,6 @@ certs: ${CERTS_DIR} ${SERVER_CERT_FILE} ${CLIENT_CERT_FILE} certs-check
 
 # build build the binary.
 build: build-ui build-bin
-
-# build-image build the docker image and push to the registry.
-# VERSION should be set via the argument as follows:
-# ```sh
-# make build-image VERSION={version}
-# ```
-# {version} should be the version number such as "1.13.0".
-
-build-image: build-image-version build-image-latest
-build-image-version:
-ifeq ($(VERSION),)
-	$(error "VERSION is not set")
-endif
-	echo "${COLOR_GREEN}Building the docker image with the version $(VERSION)...${COLOR_RESET}"
-	$(DOCKER_CMD) -t erdemozgen/${APP_NAME}:$(VERSION) .
-
-# build-image-latest build the docker image with the latest tag and push to 
-# the registry.
-build-image-latest:
-	@echo "${COLOR_GREEN}Building the docker image...${COLOR_RESET}"
-	$(DOCKER_CMD) -t erdemozgen/${APP_NAME}:latest .
 
 # gomerger merges all go files into a single file.
 gomerger: ${LOCAL_DIR}/merged
@@ -279,3 +253,43 @@ ${CERTS_DIR}:
 certs-check:
 	@echo "${COLOR_GREEN}Checking CA certificate...${COLOR_RESET}"
 	@openssl x509 -in ${SERVER_CERT_FILE} -noout -text
+
+.PHONY: windows-management linux-management management
+windows-management:
+	python3 -B acceptance/build.py windows
+linux-management:
+	python3 -B acceptance/build.py linux
+management:
+	python3 -B acceptance/build.py host
+
+.PHONY: test-management test-distribution test-navigation
+test-management: management
+	go test -race -count=1 ./cmd/management ./internal/gottyview ./internal/management ./internal/atomicfile ./internal/persistence/filecache
+	node --test acceptance/ui.test.mjs
+	cd .. && python3 -B blackdagger/acceptance/smoke.py blackdagger/bin/management -v
+	cd .. && python3 -B blackdagger/acceptance/contracts.py blackdagger/bin/management -v
+test-distribution:
+	python3 -B acceptance/distribution.py
+test-navigation: management
+	cd .. && node blackdagger/acceptance/navigation.cjs
+
+.PHONY: test-operations test-system-terminal test-system-terminal-docker
+test-operations: management
+	cd .. && node blackdagger/acceptance/operations.cjs artifacts/operations-host
+test-system-terminal: management
+	go test -race -count=1 ./internal/frontend/server ./internal/gottyview ./internal/management -run 'Test(SystemTerminal|GoTTY)'
+	cd .. && node blackdagger/acceptance/system_terminal.cjs
+test-system-terminal-docker:
+	python3 -B acceptance/system_terminal_docker.py
+
+.PHONY: test-library test-mcp-clients test-classic test-workspace
+test-workspace: build-bin management
+	cd .. && node blackdagger/acceptance/workspace.cjs
+test-library:
+	python3 -B acceptance/library.py
+	go test -count=1 ./internal/management -run 'Test(OfflineLibrary|CalculationLimits)$$'
+test-mcp-clients: management
+	cd .. && python3 -B blackdagger/acceptance/mcp_clients.py
+	cd .. && python3 -B blackdagger/acceptance/mcp_clients.py --http
+test-classic: build-bin
+	cd .. && node blackdagger/acceptance/classic.cjs

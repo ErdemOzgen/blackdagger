@@ -1,73 +1,164 @@
-Blackdagger YAMLs
-======================================
-This component is a collection of pre-tested example workflows, demonstrating real-world DevSecOps and CART use-cases, facilitating quick adoption and adaptation.
+Portable workflow library
+=========================
 
-Default YAMLs
-------------
-.. raw:: html
+The standalone library contains **15 reviewed offline examples** across three
+collections (nine cross-edition ``executor: jq`` examples using literal integer
+arrays and six multi-action portable examples exercising state, artifacts,
+templates, typed wrapper actions and human approvals). Every example runs
+offline and requires no shell, external command, remote service or separate jq
+installation.
 
-   <div>
-      <div class="github-star-button">
-      <iframe src="https://ghbtns.com/github-btn.html?user=ErdemOzgen&repo=blackdagger-default&type=star&count=false&text=false&size=large" frameborder="0" scrolling="0" width="160px" height="30px"></iframe>
-      </div>
-   </div>
+.. list-table::
+   :header-rows: 1
+   :widths: 18 44 38
 
-This repository consists of YAML files that are created to be used in Blackdagger tool. These YAML files are designed to perform basic and simple tasks and show you the basic format and mechanisms of Blackdagger YAML files. You can find the descriptions of each step in the YAML files.
+   * - Collection
+     - Templates
+     - What you can check
+   * - Default
+     - Daily volume, Response times, Unique visits, Config validation, Change approval
+     - Count, total, range, distinct values, config rendering and human approval gate
+   * - Cart
+     - Inventory totals, Package sizes, Artifact versions, Release manifest report, State migration check
+     - Batch sizes, distinct version IDs, artifact read/write and state diff/list checks
+   * - DevSecOps
+     - Build durations, Coverage range, Review backlog, Evidence triage gate, Artifact audit report
+     - Duration/coverage ranges, queue totals, offline triage sign-off and artifact audit
 
-Features Provided With Default YAMLs
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-- An example of a basic workflow with a useful DAG structure
-- The format of conditional YAML files
-- An example for passing values between steps
-- An example to show you the YAML stopper
-- An example to show you how to write files
-- Pulling desired YAMLs from our collection
-- Running an example HTTP request and jq query to show you various modifiable parameters
-- Running GoTTY service
+Check the :doc:`workflow-collections` table for each file and its expected results.
 
-CART YAMLs
-----------
-.. raw:: html
+The portable executor accepts five literal expressions on ``.items``. They are
+``length``, ``add``, ``min``, ``max`` and ``unique | length`` after the pipe.
+Empty ranges and integer overflow return validation errors. The classic
+:doc:`../yaml_format` covers a broader set of executors.
 
-   <div>
-      <div class="github-star-button">
-      <iframe src="https://ghbtns.com/github-btn.html?user=ErdemOzgen&repo=blackdagger-cart&type=star&count=false&text=false&size=large" frameborder="0" scrolling="0" width="160px" height="30px"></iframe>
-      </div>
-   </div>
-This repository consists of YAML files that are created to be used in Blackdagger tool.
+Structured steps
+----------------
 
-With these YAML files, we aim to provide you example CART actions that are easy to run and understand, show you the format and mechanisms of Blackdagger YAML files and give you inspiration and ideas to modify these files or create new ones for your CART needs. You can find the descriptions of each step in the YAML files.
+**New review workflow** is a separate example bundled with the portable
+editor. It uses ``action`` and ``with``. The following smaller workflow defines
+a reusable local message, pauses for a decision and saves an artifact.
 
-Features Provided With CART YAMLs
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Scanning targets for:
-- XSS
-- SSRF
-- CORS Misconfiguration
-- LFI
-- Open Redirect vulnerabilities
-- Comprehensive vulnerability scanning with reconnaissance and testing accessibility
+.. code-block:: yaml
 
-We will frequently update these YAMLs with support for more kinds of CART actions and abilities. Stay tuned!
+   name: review
+   actions:
+     report.message:
+       input_schema:
+         type: object
+         additionalProperties: false
+         required: [text]
+         properties:
+           text: {type: string}
+       template:
+         action: log.write
+         with: {message: 'Report {{ .input.text }}'}
+   steps:
+     - name: check
+       action: report.message
+       with: {text: checked}
+     - name: approve
+       depends: [check]
+       action: human.task
+       with: {message: Approve the reviewed report}
+     - name: save
+       depends: [approve]
+       action: artifact.write
+       with: {key: summary, value: 'Reviewed'}
 
-DevSecOps YAMLs
----------------
-.. raw:: html
+A custom action expands once to a built-in. Its schema accepts string, integer,
+number and boolean inputs. Keep each built-in argument a single-line string
+up to 4096 bytes. Quote JSON and numeric strings in YAML. Unrecognized actions,
+unknown input keys, mismatched types and mixed action and command fields fail
+validation. Shell scripts and network connectors are outside this executor.
 
-   <div>
-      <div class="github-star-button">
-      <iframe src="https://ghbtns.com/github-btn.html?user=ErdemOzgen&repo=blackdagger-devsecops&type=star&count=false&text=false&size=large" frameborder="0" scrolling="0" width="160px" height="30px"></iframe>
-      </div>
-   </div>
-This repository consists of YAML files that are created to be used in Blackdagger tool. With these YAML files, we aim to provide you a quick start to perform common DevSecOps tasks, show you the format and mechanisms of Blackdagger YAML files and give you inspiration and ideas to modify these files or create new ones for your DevSecOps needs. You can find the descriptions of each step in the YAML files.
+.. list-table::
+   :header-rows: 1
+   :widths: 42 58
 
-Features Provided With These YAMLs
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-- Setting up an environment for running various DevSecOps tools
-- Installing DevSecOps tools for various purposes
-- Example DevSecOps workflows for different kinds of projects
-We will frequently update these YAMLs with support for more kinds of projects and more tools. Stay tuned!
+   * - Action
+     - Inputs and result
+   * - ``noop``
+     - No inputs. Emits ``ok``.
+   * - ``log.write``, ``human.task``
+     - ``message``. The latter waits for a decision in the browser.
+   * - ``outputs.write``
+     - ``value``. Emits one result line.
+   * - ``artifact.write``, ``state.set``
+     - ``key`` and ``value``. Store a string for this attempt or workflow.
+   * - ``artifact.read``, ``state.get``, ``state.delete``
+     - ``key``. Read a value or remove a workflow key.
+   * - ``artifact.list``, ``state.list``, ``state.diff``
+     - No inputs. List keys or compare staged keys to the previous state.
+   * - ``data.convert``, ``data.pick``
+     - ``json`` holds an object. Compact it or supply ``key`` to extract one field.
+   * - ``jq.filter``
+     - ``json`` and ``expression``. Use one of the five calculations above.
+   * - ``template.render``
+     - ``text`` and ``json``. Fill ``{{ .input.key }}`` from the object.
 
-Using These YAMLs in Blackcart
-------------------------------
-Specifically for CART and DevSecOps needs, we created Blackcart which is a powerful Docker container designed for Continuous Automated Red Teaming (CART) and DevSecOps pipelines. It integrates a comprehensive suite of security tools into a containerized environment, enabling continuous security testing and proactive threat mitigation. Blackdagger is also integrated in Blackcart. Therefore, we advise you to use these YAML files in Blackdagger integrated in Blackcart to benefit from the Blackcart's features and perform your CART tasks easily.
+Workflow state commits on success. A pending attempt keeps its staged values
+through a restart. A failed, rejected or stopped attempt leaves the previous
+state intact. Each store accepts up to 100 keys. Use small synthetic values.
+Artifacts are per attempt. A later attempt needs its own writer before
+``artifact.read`` can find a value. A missing key produces ``NOT_FOUND``.
+
+Validation and imports
+----------------------
+
+Use one YAML document per file. Workflow and step names begin with an
+ASCII letter or digit and may contain letters, digits, underscores and
+hyphens, up to 63 characters. The expanded workflow must contain 1 to 100
+uniquely named steps. Dependencies are resolved before execution. A
+definition can mix structured actions and the original portable ``executor: jq`` steps, each on a separate step.
+
+Run ``bin/management validate FILE`` from the repository root.
+Files are limited to 1 MiB each. For CLI validation, imports stay inside
+the input file's directory. The editor resolves imports under
+``definitions/`` in the active workspace. Nested paths are relative to the
+importing file. Use explicit filenames. Repeated imports and absolute paths
+are rejected. Validation tracks up to 32 files including a CLI root file.
+A file that validates in a checkout can still fail if a dependency is absent
+in the editor workspace.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Code
+     - What to check
+   * - ``YAML``, ``FIELD``
+     - Syntax, unexpected fields, valid identifiers, step count and duplicate names
+   * - ``SCHEMA``, ``ACTION``
+     - Wrapper schema, built-in name, typed arguments and required fields
+   * - ``IMPORT``, ``ROOT``, ``SIZE``
+     - Relative paths, directory access, repeated files and file sizes
+   * - ``MISSING``, ``CYCLE``
+     - Dependency names and loops
+   * - ``UNSUPPORTED_EXECUTOR``
+     - Check whether the file belongs to the classic scheduler
+
+To stage an independently reviewed, self-contained file, the classic
+``import-template FILE EXPECTED_SHA256 WORKSPACE`` command validates its
+digest and portable syntax before placing a copy in ``definitions/``.
+The destination filename is the digest followed by ``.yaml``. Existing copies
+are preserved. Staging alone neither adds a library entry nor starts a run.
+
+Update a collection
+-------------------
+
+From the common workspace, edit one reviewed file and its entry in
+``flow/blackdagger-default/portable/index.json``,
+``flow/blackdagger-cart/portable/index.json`` or
+``flow/blackdagger-devsecops/portable/index.json``.
+Check its SHA-256 against the reviewed bytes before syncing. Files outside
+these lists stay outside the portable package.
+
+.. code-block:: console
+
+   $ python3 -B blackdagger/acceptance/library.py --sync
+   $ make -C blackdagger test-library
+   $ make -C blackdagger management
+
+The tests create distinct copies and evaluate each example locally. The UI also
+submits the template digest when making a copy. Refresh the library if the digest
+has changed. Existing copies retain their own revisions.

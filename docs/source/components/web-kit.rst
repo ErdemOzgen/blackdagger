@@ -1,101 +1,53 @@
-Blackdagger Web Kit
-======================================
-.. raw:: html
+Web Kit companion
+=================
 
-   <div>
-      <div class="github-star-button">
-      <iframe src="https://ghbtns.com/github-btn.html?user=ErdemOzgen&repo=blackdagger-web-kit&type=star&count=true&size=large" frameborder="0" scrolling="0" width="160px" height="30px"></iframe>
-      </div>
-   </div>
+Web Kit 2.4.2 is an optional Chromium Manifest V3 extension. Its popup
+uses the compact workspace header and status badges. The dark
+theme, dagger emblem and Inter fonts ship in the ZIP and work offline. The bundled
+demo uses the full workspace menu. **Reports**, **Recorder** and **Sequence**
+move keyboard focus within the selected document. Moving focus gives no consent
+to record or replay. Open **Manage connections** in the paired popup to return
+to the management application.
 
-The Blackdagger Web Kit (BWK) browser extension is a sophisticated, enhanced version of the OWASP Penetration Testing Kit, designed specifically for Red Team operations and advanced penetration testing workflows. Leveraging GitHub Actions runners, BWK performs dynamic application security testing (DAST) without triggering common web defenses or IP-based blocking mechanisms, significantly improving operational security (OPSEC).
+Pair a read-only popup
+----------------------
 
+#. Use the reviewed ``companion.zip`` or build a local copy with
+   ``npm test`` and ``npm run build`` in the Web Kit checkout.
+   The build writes ``dist/companion.zip``. Extract it into an empty
+   directory. In the extensions page of a fresh Chromium test profile, enable
+   developer mode if permitted and choose **Load unpacked**. Select the
+   directory containing ``manifest.json``.
+#. In :doc:`management`, open **Connections**. In the **Web Kit** card,
+   choose **Copy address**, then **Create code**.
+   The single-use code expires after two minutes. Keep it out of screenshots.
+#. In **Local pairing**, paste the copied numeric loopback base.
+   Keep the prefix and trailing slash. Enter the code, then choose **Pair**.
+#. Verify the project and follow a run link. A denied or expired grant clears
+   old links. **Manage connections** returns to the same project.
+   **Revoke access** invalidates the pending code and all Web Kit grants
+   in that project. Refresh the popup to verify that links have disappeared.
+   Pair again if the browser restarts the extension worker. The grant count
+   is a count of valid permissions, even if a popup has closed.
 
-Key Features
-----------------
-GitHub Runner-Powered DAST Scanning
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-BWK revolutionizes traditional DAST by leveraging GitHub Actions runners, significantly enhancing operational security (OPSEC). This method allows penetration testers and Red Team operators to perform scans and execute simulated attacks from GitHub's trusted infrastructure, thereby reducing the likelihood of detection by web defenses and IP-based blocking mechanisms. By simply forking the provided default GitHub repository and configuring your GitHub token within the BWK DAST settings, you ensure stealthy, uninterrupted, and effective security testing with minimized risk of alerting defensive measures or leaving traceable digital footprints.
+Record the bundled demo
+-----------------------
 
-Integration with the Blackdagger System
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Seamlessly integrates with the comprehensive Blackdagger continuous red team operations framework. Initiate scans, manage complex multi-step attack scenarios, and leverage external security tools beyond browser-based capabilities, expanding your tactical reach.
+Open **Open recording demo**. Select **Record**, choose **Reports**, select
+**This month**, then click **Assert Summary visible**. **Pause** excludes
+interactions until you resume. **Stop** ends recording and leaves the draft
+available for review.
 
-Blackdagger represents a significant advancement in automation technology, offering a comprehensive solution for orchestrating complex workflows in DevOps, DevSecOps, MLOps, MLSecOps, and Continuous Automated Red Teaming (CART) environments. At its core, Blackdagger simplifies the management and execution of intricate workflows through its user-friendly approach and powerful functionality. Leveraging a declarative YAML format, Blackdagger enables users to define automation pipelines using a Directed Acyclic Graph (DAG), clearly expressing task dependencies and execution logic without extensive scripting or coding.
+For a text draft, enter “Open Reports, select This month, then wait for
+Summary” and choose **Preview draft**. The demo also recognizes its predefined
+Turkish equivalent. The interface remains in English.
 
-With a built-in Web UI, users can easily manage, rerun, and monitor automation pipelines in real-time, significantly streamlining the workflow management process. Additionally, Blackdagger's native Docker support ensures seamless integration with containerized environments, and its versatile toolset allows task execution via HTTP requests and SSH commands. This integration enhances your tactical reach, simplifying complex multi-step attack scenarios, and enables you to leverage external security tools effectively, ensuring comprehensive and robust operations.
+Check the ordered steps, choose **Approve**, then **Replay once**. A completed
+replay reports an ID, duration, state and error class for each step. An ambiguous
+target stops playback and highlights the controls. Switching tabs, editing or
+stopping requires new approval. **Revoke demo access** clears the draft and
+results independently of the read-only status connection.
 
-JWT Inspector
-^^^^^^^^^^^^^^
-Easily analyze JSON Web Tokens (JWT), build and manipulate tokens, and generate cryptographic key pairs directly within your browser.
-
-Application Insight
-^^^^^^^^^^^^^^^^^^^
-One-click comprehensive intelligence, including:
-
-- Technology stack identification
-- Web Application Firewall (WAF) detection
-- Security header analysis
-- Crawled link visualization
-- Authentication flow inspection
-- Software Composition Analysis (SCA) scanning right within your browser
-
-Integrated Proxy with Traffic Logging
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-A robust proxy with detailed logging, allowing you to replay requests or seamlessly forward them to the integrated DAST tool for automated exploitation.
-
-R-Builder for Advanced Request Manipulation
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Craft, modify, and tamper HTTP requests precisely to test application resilience. R-Builder supports complex attacks including HTTP request smuggling for thorough security assessments.
-Effectively manage cookies with features to add, edit, block, protect, import, and export.
-
-Encoder/Decoder Utility
-^^^^^^^^^^^^^^^^^^^^^^^
-Convert and handle data across formats such as UTF-8, Base64, MD5, and more directly in your browser.
-
-Swagger.IO API Integration
-^^^^^^^^^^^^^^^^^^^^^^^^^^
-Enhanced API documentation handling through integrated Swagger.IO, allowing seamless interactions with API endpoints.
-
-Selenium Integration
-^^^^^^^^^^^^^^^^^^^^
-Identify and remediate security issues early in development by automating browser actions and integrating security checks directly into your development lifecycle.
-
-Installation and Development
-----------------------------
-
-Clone and Build
-
-.. code-block:: bash
-
-      git clone https://github.com/ErdemOzgen/blackdagger-web-kit.git
-      cd blackdagger-web-kit
-      npm install
-      npm run build
-
-For Chrome/Edge/Brave:
-
-- Navigate to Extensions.
-- Enable Developer Mode.
-- Click on Load unpacked and select blackdagger-web-kit/src directory.
-
-Alternatively, create a packaged version:
-
-.. code-block:: bash
-
-      npm run build_pkg
-
-This generates a ZIP archive in the pentestkit/dist folder.
-
-Note for Windows Users: If encountering build errors, run:
-
-.. code-block:: bash
-   
-      npm install --ignore-scripts fomantic-ui
-
-Installation Instructions
---------------------------
-The official web extension links will be provided upon approval and release. Currently, the extension submissions are awaiting review by Google, and due to Host Permission requirements, the review process may take longer than usual.
-
-In the meantime, you can download and manually install the extension from the repository releases.
-
+The recorder operates on the bundled demo tab only. It accepts the fixed view,
+filter and visibility actions above. Recording excludes requests, credentials,
+free-form scripts and other sites.

@@ -1,24 +1,40 @@
-Introduction to the Blackdagger: Cyber Workflow Automation Framework
-===================================================================
+How BlackDagger fits together
+=============================
 
-Blackdagger is a powerful, user-friendly framework designed to orchestrate complex workflows in DevOps, DevSecOps, MLOps, MLSecOps, and Continuous Automated Red Teaming (CART) environments.
+The local workspace owns workflow definitions, revisions, attempts, Wiki
+pages and review decisions. The browser and its companions use those same
+identifiers. The classic installation manages a different set of DAG files
+and processes. A one-time snapshot import is available in :doc:`components/storage`.
 
-To improve usability and streamline complex workflows, the team introduced a structured framework around Blackdagger. This includes pre-configured YAML files for common use cases and deployable infrastructure for Continuous Automated Red Teaming (CART) and DevSecOps. These additions are consolidated under the Blackdagger: Cyber Workflow Automation Framework, providing a cohesive solution that enhances the tool's overall effectiveness.
+Follow one result
+-----------------
 
-The framework consists of 5 components:
+#. Copy a library template. The portable editor assigns a workflow ID.
+   Saving changes increments its revision, even if the display name changes.
+#. Start that revision. Its run ID identifies the result. A retry has a new
+   run ID, a higher attempt number and a link to the previous run.
+#. Compare the run in **History**, the Web Kit popup, the CLI summary and
+   MCP. Match the project, workflow and run IDs before comparing status.
+   Reload after a restart. The history remains and browser grants expire.
+#. To review findings, import a separate pair of local reports. A run
+   finishing successfully does not create an evidence report automatically.
 
-- `Blackdagger: <https://github.com/ErdemOzgen/blackdagger>`_ Core of the framework for orchestrating the components and workflows.
-- `Blackcart: <https://github.com/ErdemOzgen/blackcart>`_ A specialized Docker container optimized for Continuous Automated Red Teaming (CART) and DevSecOps pipeline tasks.
-- Blackdagger YAMLs: Pre-tested `example <https://github.com/ErdemOzgen/blackdagger-default>`_ workflows, demonstrating real-world `DevSecOps <https://github.com/ErdemOzgen/blackdagger-devsecops>`_ and `CART <https://github.com/ErdemOzgen/blackdagger-cart>`_ use-cases, facilitating quick adoption and adaptation.
-- `Blackdagger Github Infra: <https://github.com/ErdemOzgen/blackdagger-github-infra>`_ A suite of advanced workflows utilizing GitHub Actions infrastructure for enhanced defense evasion techniques, scalability, and performance.
-- `Blackdagger Web Kit: <https://github.com/ErdemOzgen/blackdagger-web-kit>`_ A browser extension integrating all core functionalities, enabling direct interaction and execution of Blackdagger workflows from within the browser.
+What each repository supplies
+-----------------------------
 
-.. image:: _static/framework_diagram.png
-   :alt: Framework Diagram
-   :align: center
+* **BlackDagger** contains both applications. See :doc:`platforms` to choose
+  one. The :doc:`components/api` describes portable observations and :doc:`rest`
+  describes the classic HTTP interface.
+* **Default, Cart and DevSecOps** provide the three reviewed collections in
+  :doc:`components/blackdagger-yamls`. A build embeds a verified copy.
+* **Blackcart** provides :doc:`components/blackcart` and an optional Linux
+  container build context. It can be absent while management is running.
+* **Web Kit** provides :doc:`components/web-kit`. Pairing grants read access.
+  Recording and replay require a separate user action in the demo tab.
+* **GitHub Infra** provides historical metadata and offline governance checks.
+  :doc:`components/github-infra` explains how Sources interprets that data.
 
----
-
-Each component within the framework is designed for interoperability, allowing seamless integration across various environments and use cases with maximum ease, speed, and efficiency. The framework is modular, supporting the addition, removal, or modification of components to introduce new features or adapt to evolving requirements.
-
-With Blackdagger at its core, this documentation will cover the abilities of the framework significantly. Please refer to the related documentation pages under this title for more information about the components.
+The built-in :doc:`components/review` uses local rules and a shared budget.
+External clients such as Codex and Claude Code use :doc:`components/mcp`.
+The default stdio profile reads summaries. An optional HTTP profile lets a
+client propose specific changes and run actions for a maintainer to review.

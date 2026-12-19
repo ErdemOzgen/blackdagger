@@ -1,6 +1,5 @@
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import React from 'react';
-import Title from '../atoms/Title';
 
 type Props = {
   title: string;
@@ -11,19 +10,12 @@ type Props = {
 function DashboardMetric({ title, color, value }: Props) {
   return (
     <React.Fragment>
-      <Title variant="h6">{title}</Title>
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          flexGrow: 1,
-        }}
-      >
-        <Typography component="p" variant="h5" color={color}>
-          {value}
-        </Typography>
-      </Box>
+      <Typography variant="body2" color="text.secondary">
+        {title}
+      </Typography>
+      <Typography component="p" variant="h4" color={color} sx={{ mt: 1 }}>
+        {value}
+      </Typography>
     </React.Fragment>
   );
 }

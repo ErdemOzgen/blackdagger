@@ -12,7 +12,7 @@ BUILDDIR      = build
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
-.PHONY: help Makefile build
+.PHONY: help Makefile build check check-examples check-workspace local
 
 # Catch-all target: route all unknown targets to Sphinx using the new
 # "make mode" option.  $(O) is meant as a shortcut for $(SPHINXOPTS).
@@ -20,18 +20,28 @@ help:
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
 local:
-	sphinx-autobuild --watch docs --port 8000 --open-browser --delay 1 source docs/build/html
+	sphinx-autobuild --watch source --port 8000 --open-browser --delay 1 source build/html
 
 install-dependencies:
 	python -m pip install -r requirements.txt
 
 install-libs:
-	pip install sphinx sphinx-autobuild
+	python -m pip install -r requirements.txt sphinx-autobuild
 
 build:
-	sphinx-build -b html -D language=us_EN source/ build/html
+	$(SPHINXBUILD) -E -W -b html -d $(BUILDDIR)/doctrees $(SOURCEDIR) $(BUILDDIR)/html
 
-PYTHON_VER = 3.11.9
+check: build
+	python3 -B check_docs.py $(BUILDDIR)/html
+
+check-examples: check
+	python3 -B -m unittest -v test_examples
+
+check-workspace: check
+	python3 -B ../acceptance/library.py
+	python3 -B check_workspace.py
+
+PYTHON_VER = 3.12.7
 
 venv:
 	pyenv local $(PYTHON_VER)

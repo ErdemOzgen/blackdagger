@@ -29,7 +29,6 @@ function DAGDetails() {
     `/dags/${params.name}?tab=${params.tab ?? ''}&${new URLSearchParams(
       window.location.search
     ).toString()}&remoteNode=${appBarContext.selectedRemoteNode || 'local'}`,
-    null,
     {
       refreshInterval: 2000,
     }

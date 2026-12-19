@@ -1,135 +1,119 @@
-/* Dark theme base colors */
-:root {
-  --color-foreground: #e0e0e0;
-  --color-background: #1a1a1a;
-  --color-sidebar-background: #2d2d2d;
-  --color-link: #6593bb;
-}
-
-/* Override RTD theme variables */
-html {
-  background-color: var(--color-background) !important;
-}
-
+/* Match the BlackDagger dashboard and keep the guide usable offline. */
 body {
-  color: var(--color-foreground);
-  background-color: var(--color-background);
+  color-scheme: dark;
+  color: #eee;
+  background: #171617;
 }
-
-.wy-nav-content {
-  background-color: #333333;
+.wy-nav-side { background: #141414; }
+.wy-side-nav-search, .wy-nav-top { background: #212121; }
+.wy-side-nav-search a img.logo { width: 148px; }
+.wy-side-nav-search input[type=text] {
+  background: #2b2b2b;
+  color: #eee;
+  box-shadow: none;
+  border: 1px solid #666;
+  border-radius: 4px;
 }
-
-.wy-side-nav-search {
-  background: #1a1a1a !important;
+.wy-side-nav-search input::placeholder { color: #ccc; }
+.wy-nav-content-wrap, .wy-nav-content { color: #eee; background: #171617; }
+.wy-nav-content { max-width: 1080px; }
+.wy-menu-vertical header, .wy-menu-vertical p.caption { color: #ddd; }
+.wy-menu-vertical li.current, .wy-menu-vertical li.current li,
+.wy-menu-vertical li.current a, .wy-menu-vertical li.current li a,
+.wy-menu-vertical li.toctree-l2.current li.toctree-l3 > a,
+.wy-menu-vertical li.toctree-l3.current li.toctree-l4 > a {
+  color: #ddd;
+  background: #1e1e1e;
+  border-color: #444;
 }
-
-.wy-nav-content-wrap {
-  background-color: #242424;
+.wy-menu-vertical li a:hover, .wy-menu-vertical li.current a:hover,
+.wy-menu-vertical li.current > a, .wy-menu-vertical li.current li.current > a,
+.wy-menu-vertical li.current li.current li > a:is(:hover,:focus) {
+  color: #fff;
+  background: #333;
+  border-color: #555;
 }
-
-.wy-nav-side {
-  background-color: var(--color-sidebar-background);
+.rst-content :is(h1,h2,h3,h4) {
+  font-family: system-ui,sans-serif;
+  letter-spacing: -.02em;
+  color: #fffefe;
 }
-
-/* Code blocks */
-.highlight {
-  background-color: #2a2a2a !important;
+.rst-content a { color: #eee; text-underline-offset: 3px; }
+.rst-content :is(p,li,td) a { text-decoration: underline; }
+.rst-content a:hover { color: #ffde93; }
+.rst-content a:focus-visible { outline: 2px solid #ffde93; }
+.rst-content :is(hr,img,div.highlight,div[class^=highlight],table.docutils,table.docutils td,table.docutils th) {
+  border-color: #424242;
 }
-
-.highlight .nt {
-  color: #569cd6 !important;
+.rst-content img { border-radius: 4px; }
+.rst-content figure img {
+  display: block;
+  margin: 0 auto;
+  max-height: 76vh;
+  object-fit: contain;
 }
-
-.highlight .s {
-  color: #ce9178 !important;
+.rst-content figcaption p { color: #ccc; text-align: center; }
+.rst-content table.docutils th { color: #fff; }
+.rst-content :is(h1,h2,h3,h4,p,li) { overflow-wrap: anywhere; }
+.rst-content pre { overflow: auto; }
+.rst-content table.docutils td { white-space: normal; }
+.rst-content table.docutils thead, .rst-content table.docutils tr:nth-child(n) td,
+.rst-content :is(code.literal,div.highlight,div.highlight pre,.btn-neutral,.admonition) {
+  background: #222 !important;
+  color: #eee !important;
+  border-color: #444;
 }
-
-.highlight .s2 {
-  color: #ce9178 !important;
+.rst-content table.docutils tr:nth-child(odd) td { background: #292929 !important; }
+.rst-content code.literal { overflow-wrap: anywhere; }
+.rst-content div.highlight pre span { color: #eee; background: transparent; }
+.rst-content div.highlight pre :is(.gp,.s,.s1,.s2) { color: #9adeae; }
+.rst-content div.highlight pre :is(.c,.c1,.cm) { color: #ccc; }
+.rst-content footer { color: #bbb; }
+/* Account for the fixed sidebar when it is visible. */
+@media screen and (max-width: 700px), screen and (min-width: 769px) and (max-width: 970px) {
+  .rst-content table.stackable colgroup { display: none; }
+  .rst-content table.stackable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .rst-content table.stackable, .rst-content table.stackable :is(tbody,tr,td) {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+  .rst-content table.stackable tbody tr {
+    margin-bottom: 14px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .rst-content table.stackable tr td {
+    padding: 8px 14px;
+    white-space: normal;
+    line-height: 1.5;
+  }
+  .rst-content table.stackable td:first-child {
+    font-weight: 700;
+    font-size: 1rem;
+    border-bottom: 1px solid #444;
+  }
+  .rst-content table.stackable td:not(:first-child)::before {
+    content: attr(data-heading);
+    display: block;
+    margin-bottom: 2px;
+    color: #bdbdbd;
+    font-size: .79rem;
+    font-weight: 600;
+  }
 }
-
-.highlight .c1 {
-  color: #6a9955 !important;
+@media print {
+  body, .wy-nav-content, .wy-nav-content-wrap, .rst-content * {
+    max-width: none;
+    color-scheme: light;
+    color: #111 !important;
+    background: white !important;
+  }
 }
-
-.highlight .no {
-  color: rgb(255, 180, 180);
-}
-
-.highlight .nv {
-  color: #8c8aff;
-}
-
-.highlight .m {
-  color: #bbbbbb;
-}
-
-.highlight .nb {
-  color: #69bd69;
-}
-
-.toctree-l1.current>a {
-  background-color: rgb(141, 138, 138) !important;
-}
-
-.toctree-l2 {
-  background-color: rgb(207, 207, 207) !important;
-}
-
-.toctree-l2.current>a {
-  background-color: rgb(168, 168, 168) !important;
-}
-
-/* Links */
-a {
-  color: var(--color-link);
-}
-
-a[id^="id"].reference.internal:visited {
-  color: var(--color-link) !important;
-}
-
-a:hover {
-  color: #a0ccf3;
-}
-
-.rst-content a.toc-backref {
-  color: #e0e0e0 !important;
-}
-
-.rst-content code.literal {
-  color: #05b2c5;
-}
-
-.rst-content code.literal {
-  background: none;
-  border: none;
-}
-
-/* Override theme table styling completely */
-.rst-content table.docutils,
-.rst-content table.docutils th,
-.rst-content table.docutils td,
-.rst-content table.docutils tr {
-    background-color: #222 !important;
-    color: #fff !important;
-    border: 1px solid #444 !important;
-}
-
-/* Ensure borders are visible and not collapsed */
-.rst-content table.docutils {
-    border-collapse: collapse !important;
-    border: 2px solid #444 !important;
-}
-
-/* Remove zebra striping from the theme */
-
-.rst-content table.docutils tr:nth-child(odd) {
-    background-color: #222 !important;
-}
-
-.rst-content table.docutils tr:nth-child(even){
-    background-color: #3a3939 !important;
-}
-

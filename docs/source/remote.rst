@@ -1,43 +1,31 @@
 .. _Remote Instance Configuration:
 
-Remote Instance Management
-===========
+Classic node selection
+======================
 
-.. contents::
-    :local:
+The classic dashboard can show a node selector. The default node is
+``local``. A configured node directs supported DAG requests through the
+classic server. Use a distinct name for each authorized installation.
+Changing the selected node changes the destination of supported writes
+as well as reads. Check the top bar before each operation.
 
-Blackdagger UI can be configured to connect to remote instances, allowing management of DAGs across different environments from a single interface.
-
-How to configure
-----------------
-Create ``config.yaml`` in ``$HOME/.config/blackdagger/`` to configure remote instances. Example configuration:
+In the classic :doc:`config`, each ``remoteNodes`` entry has a ``name`` and
+an ``apiBaseUrl`` ending in the target v1 API prefix. For a second private
+loopback instance on the same host, a minimal example is shown below.
 
 .. code-block:: yaml
 
-    # Remote Instance Configuration
-    remoteNodes:
-    - name: "dev"                                # name of the remote instance
-      apiBaseUrl: "http://localhost:8080/api/v1" # Base API URL of the remote instance it must end with /api/v1
+   remoteNodes:
+     - name: local-review
+       apiBaseUrl: "http://127.0.0.1:8081/api/v1"
+       skipTLSVerify: false
 
-      # Authentication settings for the remote instance
-      # Basic authentication
-      isBasicAuth: true              # Enable basic auth (optional)
-      basicAuthUsername: "username"     # Basic auth username (optional)
-      basicAuthPassword: "password"    # Basic auth password (optional)
+Configure the node's credentials separately if required. The server uses
+Basic authentication when ``isBasicAuth`` is enabled and otherwise checks
+``isAuthToken`` for bearer authentication. Do not set both for a node.
+Keep certificate verification enabled and protect any stored credentials.
 
-      # api token authentication
-      isAuthToken: true              # Enable API token (optional)
-      authToken: "your-secret-token" # API token value (optional)
-
-      # TLS settings
-      skipTLSVerify: false           # Skip TLS verification (optional)
-
-Using Remote Instances
------------------
-Once configured, remote instances can be selected from the dropdown menu in the top right corner of the UI. This allows you to:
-
-- Switch between different environments
-- View and manage DAGs on remote instances
-- Monitor execution status across instances
-
-The UI will maintain all functionality while operating on the selected remote instance.
+An unreachable node may leave a view incomplete. Confirm connectivity and
+the selected node before retrying. Node selection does not pair Web Kit,
+connect MCP or merge the node's history into portable management. Use
+:doc:`components/storage` for a deliberate snapshot import.
