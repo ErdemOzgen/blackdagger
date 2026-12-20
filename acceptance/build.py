@@ -9,7 +9,7 @@ OUT = ROOT.parent / "artifacts" / "windows-amd64"
 PLAN = ROOT.parent / "plan"
 WEB = ROOT / "internal/management/web"
 LOCK = ROOT / "internal/management/web.lock.json"
-RELEASE = "2.6.1-local"
+RELEASE = "3.0.0-local"
 PIN = "go1.27.5"
 DIST_MODULE = "blackdagger.local/blackdagger"
 GO = ["go", "build", "-trimpath", "-buildvcs=false", "-mod=readonly", "-ldflags=-s -w"]
@@ -77,10 +77,12 @@ def main():
         if mode == "host":
             (ROOT / "bin").mkdir(exist_ok=True)
             execute(
-                GO + ["-o", str(ROOT / "bin/management"), "./cmd/management"],
+                GO + ["-o", str(ROOT / "bin/blackdagger"), "./cmd/management"],
                 stage,
                 env,
             )
+            shutil.copyfile(ROOT / "bin/blackdagger", ROOT / "bin/management")
+            os.chmod(ROOT / "bin/management", 0o755)
             return
         # A public repository namespace may contain a personal handle. Change only
         # the module declaration and matching imports in disposable release builds.
@@ -266,28 +268,27 @@ def main():
             (PLAN / "windows-owner.csv").read_text().replace("PENDING_DIGEST", sha)
         )
         (OUT / "README.txt").write_text(
-            """BlackDagger management 2.6.1-local / Windows 11 x64
+            """BlackDagger 3.0.0-local (Unified Binary) / Windows 11 x64
 UNSIGNED_TEST_ONLY. NATIVE_AUTOMATION_BLOCKED. PENDING_OWNER. No public promotion.
 Check the checksum and local security policy before launch. Stop if blocked.
 Use a clean synthetic profile offline. Only blackdagger.exe is needed.
-Launch it to open the local demo. If browser launch fails, open the printed
-loopback address. Open demo, Editor, Validate, then Start for the two-step
+Zero-config all-in-one launch: run `.\\blackdagger.exe start-all` to automatically
+initialize the workspace, starter blackdagger.yaml, 0600 credentials, System Terminal
+(dedicated admin role), HTTP MCP (17 scoped tools with human review), and client configs.
+Or double-click blackdagger.exe to open the local demo directly. If browser launch fails,
+open the printed loopback address. Open demo, Editor, Validate, then Start for the two-step
 calculation. Use the same browser session for history and diagnostics.
 Ctrl+C exits. Restart to verify persistence. A second instance returns 4.
-Use -data "Demo Workspace" for a separate disposable workspace, and -port
-for a fixed port. For reset, stop the application and choose a new empty
-workspace. Keep any earlier synthetic data separate for rollback.
-Library offers nine offline examples. Response times shows six samples,
-minimum 73 and maximum 112. Supported local integer calculations include
-count, sum, minimum, maximum and distinct count.
-Try Library > New review workflow, Start, then Approve. Inspect Step details
-and YAML. Open Wiki to save a runbook and Terminal to enter steps and timing.
-The workflow terminal uses the current project. No operating system shell,
-legacy executors, scheduled jobs, remote updates or external model.
-System Terminal uses the built-in GoTTY output stream. It requires a
-protected access file and BLACKDAGGER_GOTTY_ENABLED=true. Leave these
-unset during demo testing. The stream never accepts commands.
-HTTP MCP is disabled by default. Keep the optional credential files separate.
+Use -data "Demo Workspace" for a separate disposable workspace, -config for a custom
+blackdagger.yaml, and -port for a fixed port. For reset, stop the application and choose
+a new empty workspace. Keep any earlier synthetic data separate for rollback.
+Library offers 15 offline examples across Default, Cart and DevSecOps collections.
+Response times shows six samples, minimum 73 and maximum 112.
+Try Library > Change approval (or New review workflow), Start, add a decision note,
+then Approve. Inspect Step details, zoomable graph, and YAML. Open Wiki to save workflow
+or folder-organized project runbooks, and Terminal to run workflow commands.
+System Terminal uses the built-in read-only GoTTY stream with dedicated admin session
+controls and sanitized audit records. No operating system shell or external telemetry.
 Use windows-owner.csv only for this exact digest. Record actual observations.
 Capture only synthetic action and outcome panels, then the batch results.
 Exclude personal paths, address bars, secrets and desktop images.

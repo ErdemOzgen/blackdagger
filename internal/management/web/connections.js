@@ -304,5 +304,117 @@ export async function connections(root, ctx, current) {
     )
     await update()
   }
+  try {
+    const cfgResp = await api('config')
+    if (current() && cfgResp?.config) {
+      const cfg = cfgResp.config
+      const cfgBadge = el(
+        'span',
+        cfg.mode === 'all-in-one' ? 'All-in-one' : 'Standard',
+        'tag ' + (cfg.mode === 'all-in-one' ? 'succeeded' : 'default'),
+      )
+      const cfgBox = box(
+        heading('connections', 'Workspace configuration', cfgBadge),
+        el(
+          'p',
+          'Launch all features with zero setup via blackdagger start-all, or customize defaults in ' +
+            cfg.configFile +
+            ' below. Credentials remain in local 0600 files and are never shown here.',
+        ),
+      )
+      const portInput = el('input')
+      portInput.type = 'number'
+      portInput.min = '0'
+      portInput.max = '65535'
+      portInput.value = String(cfg.port ?? 8080)
+      portInput.setAttribute('aria-label', 'Workspace port')
+      const baseInput = el('input')
+      baseInput.type = 'text'
+      baseInput.value = cfg.base || '/'
+      baseInput.setAttribute('aria-label', 'Base path')
+      const toggle = (label, checked) => {
+        const input = el('input')
+        input.type = 'checkbox'
+        input.checked = Boolean(checked)
+        input.disabled = !cfg.canEdit
+        const wrap = el('label', '', 'cfg-toggle')
+        wrap.append(input, el('span', label))
+        return { input, wrap }
+      }
+      portInput.disabled = !cfg.canEdit
+      baseInput.disabled = !cfg.canEdit
+      const scopes = new Set(cfg.mcpScopes || [])
+      const sysToggle = toggle(
+        'System Terminal (read-only GoTTY & admin controls)',
+        cfg.systemTerminal,
+      )
+      const mcpToggle = toggle('HTTP MCP endpoint', cfg.mcpEnabled)
+      const revToggle = toggle('Human-reviewed MCP proposals', cfg.mcpReview)
+      const evToggle = toggle('MCP scope: evidence', scopes.has('evidence'))
+      const invToggle = toggle('MCP scope: inventory', scopes.has('inventory'))
+      const docsToggle = toggle('MCP scope: docs', scopes.has('docs'))
+      const cfgStatus = el('span', '', 'muted')
+      cfgStatus.setAttribute('role', 'status')
+      const fields = group(
+        'cfg-grid',
+        add(el('label', 'Port'), portInput),
+        add(el('label', 'Base path'), baseInput),
+      )
+      const checks = group(
+        'cfg-checks',
+        sysToggle.wrap,
+        mcpToggle.wrap,
+        revToggle.wrap,
+        evToggle.wrap,
+        invToggle.wrap,
+        docsToggle.wrap,
+      )
+      cfgBox.append(fields, checks)
+      if (cfg.canEdit) {
+        const saveBtn = button(
+          'Save configuration',
+          async () => {
+            cfgStatus.textContent = ''
+            const chosenScopes = []
+            if (evToggle.input.checked) chosenScopes.push('evidence')
+            if (invToggle.input.checked) chosenScopes.push('inventory')
+            if (docsToggle.input.checked) chosenScopes.push('docs')
+            const p = Number.parseInt(portInput.value, 10)
+            if (!Number.isInteger(p) || p < 0 || p > 65535) {
+              cfgStatus.textContent = 'Port must be between 0 and 65535.'
+              return
+            }
+            const res = await api('config', {
+              port: p,
+              base: baseInput.value.trim() || '/',
+              systemTerminal: sysToggle.input.checked,
+              mcpEnabled: mcpToggle.input.checked,
+              mcpReview: revToggle.input.checked,
+              mcpScopes: chosenScopes,
+            })
+            if (current() && res?.saved) {
+              cfgStatus.textContent =
+                'Saved to ' +
+                cfg.configFile +
+                ' · restart BlackDagger to apply.'
+            }
+          },
+          'primary',
+        )
+        cfgBox.append(group('row controls', saveBtn, cfgStatus))
+      } else {
+        cfgBox.append(
+          el(
+            'p',
+            'Sign in with the dedicated administrator account to save workspace configuration changes.',
+            'muted',
+          ),
+        )
+      }
+      root.append(cfgBox)
+    }
+  } catch {
+    // Keep Connections usable even if config endpoint is unavailable.
+  }
   show(initial)
 }

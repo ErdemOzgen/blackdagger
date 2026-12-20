@@ -9,7 +9,7 @@
 project = 'BlackDagger'
 copyright = '2024–2026, BlackDagger Developers'
 author = 'BlackDagger Developers'
-release = '2.6.1-local'
+release = '3.0.0-local'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

@@ -550,3 +550,40 @@
     padding: 12px;
   }
 }
+.cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cfg-grid label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cfg-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+.cfg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+.cfg-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #36b471;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .cfg-grid,
+  .cfg-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

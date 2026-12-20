@@ -15,7 +15,7 @@ import (
 	"github.com/ErdemOzgen/blackdagger/internal/atomicfile"
 )
 
-const Version = "2.6.1-local"
+const Version = "3.0.0-local"
 const MaxBytes = 1 << 20
 
 var identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$`)

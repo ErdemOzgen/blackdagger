@@ -1,8 +1,17 @@
 Codex, Claude Code and MCP
 ===========================
 
-Use the management binary as a local Model Context Protocol server.
-Choose the smallest profile that lets the client do its work.
+Use the unified ``blackdagger`` binary as a local Model Context Protocol
+server. Running ``blackdagger start-all`` automatically enables authenticated
+HTTP MCP with all 17 scoped tools (``evidence,inventory,docs`` + human-reviewed
+proposals), generates a dedicated mode-``0600`` key at ``secrets/mcp.key``,
+and writes ready-to-use client snippets in ``clients/``
+(``claude-mcp.json``, ``generic-mcp.json``, ``codex-setup.sh``,
+``codex-setup.ps1``—referencing ``${BD_MCP_TOKEN}`` and never embedding raw
+tokens in JSON).
+
+You can also choose a smaller manual profile or customize scopes in
+**Connections → Workspace configuration** or ``blackdagger.yaml``.
 
 .. list-table::
    :header-rows: 1

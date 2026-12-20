@@ -67,7 +67,17 @@ and records every allow/deny decision to
 Enable the panel
 ----------------
 
-The feature is off by default. Set ``BLACKDAGGER_GOTTY_ENABLED=true`` in
+**Zero-config launch (``blackdagger start-all``)**: Running
+``blackdagger start-all`` enables **System Terminal** automatically, generates
+distinct owner-only (mode ``0600``) credentials under ``secrets/operator.key``
+and ``secrets/admin.key``, prints a single-use 2-minute loopback bootstrap URL
+to land straight in **Alpha / Admin**, and persists ``system_terminal: true``
+in ``blackdagger.yaml``. Disable it anytime via
+``blackdagger start-all --no-system-terminal`` or **Connections → Workspace
+configuration**.
+
+**Manual flag mode**: Without ``start-all`` or ``blackdagger.yaml``, the
+feature is off by default. Set ``BLACKDAGGER_GOTTY_ENABLED=true`` in
 the server process environment and restart the appropriate application.
 Use a private access file with a unique, single-line password of at least
 32 characters. On Unix only the owner may have access to the file.
@@ -79,7 +89,10 @@ On Windows restrict file access to the account running the application.
    * - Edition
      - Required access
      - Where to look
-   * - Portable management
+   * - Unified ``start-all``
+     - Automatic (auto-provisions ``secrets/operator.key`` + ``secrets/admin.key`` and 2-minute bootstrap URL)
+     - Sidebar below **Terminal** (``Alpha / Admin``)
+   * - Unified manual flags
      - Start with ``-access-file access.local`` (and optionally ``-admin-access-file admin.local`` for dedicated admin separation)
      - Sidebar below **Terminal**
    * - Classic
@@ -94,17 +107,19 @@ commands from the BlackDagger repository after preparing both mode-0600 files.
 
 .. code-block:: console
 
-   $ make management
-   $ BLACKDAGGER_GOTTY_ENABLED=true ./bin/management \
+   $ make blackdagger
+   $ BLACKDAGGER_GOTTY_ENABLED=true ./bin/blackdagger \
        -access-file access.local -admin-access-file admin.local -admin-user admin
 
-For the Windows management executable in a private test directory, use
-PowerShell with the same access file requirements.
+For the Windows executable in a private test directory, use PowerShell with
+either ``start-all`` or explicit access files.
 
 .. code-block:: powershell
 
+   .\blackdagger.exe start-all
+   # Or explicit flag mode:
    $env:BLACKDAGGER_GOTTY_ENABLED = "true"
-   .\blackdagger.exe -access-file access.local
+   .\blackdagger.exe -access-file access.local -admin-access-file admin.local
 
 For containers, provide a matching Linux management binary to the build
 context and follow :doc:`../docker-compose`. Add the override to the same

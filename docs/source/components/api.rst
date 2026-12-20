@@ -135,12 +135,28 @@ to supply revisions, review decisions and confirmation.
    * - Evidence and metadata
      - ``inventory``, ``reports``, ``sources``, ``analysis``
      - ``import``, ``analyze``, ``steer``
-   * - Connections
-     - ``connections``, ``reviews``
-     - ``code``, ``revoke``, ``review``, ``logout``
+   * - Connections & config
+     - ``connections``, ``reviews``, ``config``
+     - ``code``, ``revoke``, ``review``, ``logout``, ``config`` (admin-only when separated)
    * - Administration (admin role)
-     - ``admin/sessions``, ``admin/audit``, ``system-terminal``
+     - ``bootstrap?token=...`` (single-use 2m unlock), ``admin/sessions``, ``admin/audit``, ``system-terminal``
      - ``admin/sessions/revoke``
+
+When launched via ``blackdagger start-all``, the CLI prints a single-use,
+2-minute loopback URL pointing to ``GET api/v2/bootstrap?token=...``. Visiting
+that URL once validates the token in constant time, mints an ``HttpOnly;
+SameSite=Strict`` browser cookie bound to an admin session (enforcing 30m max /
+5m idle expiry), records an audit event, and redirects (``303 See Other``) to
+the clean base URL so the token never remains in browser history. Reusing or
+guessing a token returns ``401 Unauthorized``.
+
+``GET api/v2/config`` returns sanitized workspace configuration (port, base
+path, feature flags, scopes, and boolean presence flags for credential files—
+never returning secret contents or arbitrary host filesystem paths).
+``POST api/v2/config`` validates and atomically persists safe workspace
+preferences to ``blackdagger.yaml`` while preserving existing secret file
+paths on disk; writes require ``admin`` access when admin separation is active
+and are strictly refused for viewers, Web Kit extensions, and MCP clients.
 
 When :doc:`system-terminal` is configured, authorized administrators (or
 authenticated maintainers when ``-admin-access-file`` is not configured) see

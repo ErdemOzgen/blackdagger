@@ -16,6 +16,7 @@ import (
 const (
 	adminMaxLifetime  = 30 * time.Minute
 	adminIdleTimeout  = 5 * time.Minute
+	bootstrapTTL      = 2 * time.Minute
 	defaultAdminUser  = "admin"
 	maxAdminAuditRows = 100
 )
@@ -313,4 +314,177 @@ func (a *App) adminAudit(limit int) ([]object, error) {
 	}
 	slices.Reverse(ring)
 	return ring, sc.Err()
+}
+
+// IssueBootstrap creates a single-use, short-lived loopback unlock token for
+// zero-friction browser startup (`blackdagger start-all`).
+func (a *App) IssueBootstrap(role, subject string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	tok, err := randomHexKey()
+	if err != nil {
+		tok = id() + id()
+	}
+	a.bootstrapToken = tok
+	a.bootstrapRole = role
+	a.bootstrapSubject = sanitizeSubject(subject, role)
+	a.bootstrapUntil = a.now().Add(bootstrapTTL)
+	return tok
+}
+
+func (a *App) consumeBootstrap(token string, now time.Time) (role, subject string, ok bool) {
+	if token == "" || a.bootstrapToken == "" || !now.Before(a.bootstrapUntil) {
+		return "", "", false
+	}
+	if subtle.ConstantTimeCompare([]byte(token), []byte(a.bootstrapToken)) != 1 {
+		return "", "", false
+	}
+	role, subject = a.bootstrapRole, a.bootstrapSubject
+	a.bootstrapToken = ""
+	a.bootstrapRole = ""
+	a.bootstrapSubject = ""
+	a.bootstrapUntil = time.Time{}
+	return role, subject, true
+}
+
+func (a *App) validBrowserCookie(r *http.Request, now time.Time) (role, subject string, ok bool) {
+	c, err := r.Cookie("bd")
+	if err != nil || c.Value == "" {
+		return "", "", false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.pruneSessions(now)
+	s := a.Sessions[c.Value]
+	if s == nil || !s.CookieAuth || s.Role == "extension" || s.Role == "mcp" || !now.Before(s.Until) {
+		return "", "", false
+	}
+	if s.IdleTimeout > 0 && !s.LastActive.IsZero() && !now.Before(s.LastActive.Add(s.IdleTimeout)) {
+		return "", "", false
+	}
+	sub := s.Subject
+	if sub == "" {
+		sub = s.Role
+	}
+	return s.Role, sub, true
+}
+
+func (a *App) configFilePath() string {
+	if a.ConfigPath != "" {
+		return a.ConfigPath
+	}
+	return filepath.Join(a.Dir, DefaultConfigName)
+}
+
+func (a *App) publicConfig(canEdit bool) object {
+	cfgPath := a.configFilePath()
+	diskCfg, exists, err := LoadConfigFile(cfgPath)
+	port := a.ConfigPort
+	if port == 0 && exists && diskCfg.Port != nil {
+		port = *diskCfg.Port
+	}
+	base := a.Base
+	if exists && diskCfg.Base != "" {
+		base = diskCfg.Base
+	}
+	sysTerm := a.SystemTerminal
+	if exists && diskCfg.SystemTerminal != nil {
+		sysTerm = *diskCfg.SystemTerminal
+	}
+	mcpEnabled := a.MCPKey != ""
+	if exists && diskCfg.MCP.Enabled != nil {
+		mcpEnabled = *diskCfg.MCP.Enabled
+	}
+	mcpReview := a.MCPReview
+	if exists && diskCfg.MCP.Review != nil {
+		mcpReview = *diskCfg.MCP.Review
+	}
+	noBrowser := a.NoBrowser
+	if exists && diskCfg.NoBrowser != nil {
+		noBrowser = *diskCfg.NoBrowser
+	}
+	var scopes []string
+	if exists && len(diskCfg.MCP.Scopes) > 0 {
+		scopes = append([]string(nil), diskCfg.MCP.Scopes...)
+	} else {
+		if a.MCPEvidence {
+			scopes = append(scopes, "evidence")
+		}
+		if a.MCPInventory {
+			scopes = append(scopes, "inventory")
+		}
+		if a.MCPDocs {
+			scopes = append(scopes, "docs")
+		}
+	}
+	if scopes == nil {
+		scopes = []string{}
+	}
+	mode := a.Mode
+	if mode == "" {
+		mode = "standard"
+	}
+	return object{
+		"mode":            mode,
+		"configFile":      filepath.Base(cfgPath),
+		"configExists":    exists && err == nil,
+		"autoProvisioned": a.AutoProvisioned,
+		"canEdit":         canEdit,
+		"port":            port,
+		"base":            base,
+		"noBrowser":       noBrowser,
+		"systemTerminal":  sysTerm,
+		"adminSeparated":  a.adminSeparated(),
+		"adminUser":       a.adminName(),
+		"mcpEnabled":      mcpEnabled,
+		"mcpReview":       mcpReview,
+		"mcpScopes":       scopes,
+		"active": object{
+			"systemTerminal": a.SystemTerminal,
+			"mcpEnabled":     a.MCPKey != "",
+			"mcpReview":      a.MCPReview,
+			"mcpTools":       len(a.httpToolNames()),
+			"mcpScopes":      a.httpScopes(),
+		},
+	}
+}
+
+func (a *App) saveUserConfig(port *int, base string, sysTerm, mcpEnabled, mcpReview, noBrowser *bool, scopes []string) error {
+	cfgPath := a.configFilePath()
+	cfg, exists, err := LoadConfigFile(cfgPath)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		cfg = DefaultAllInOneConfig()
+	}
+	if port != nil {
+		cfg.Port = intPtr(*port)
+	}
+	if base != "" {
+		cfg.Base = base
+	}
+	if sysTerm != nil {
+		cfg.SystemTerminal = boolPtr(*sysTerm)
+	}
+	if mcpEnabled != nil {
+		cfg.MCP.Enabled = boolPtr(*mcpEnabled)
+	}
+	if mcpReview != nil {
+		cfg.MCP.Review = boolPtr(*mcpReview)
+	}
+	if noBrowser != nil {
+		cfg.NoBrowser = boolPtr(*noBrowser)
+	}
+	if scopes != nil {
+		parsed, _, _, _, parseErr := ParseScopes(scopes)
+		if parseErr != nil {
+			return parseErr
+		}
+		if parsed == nil {
+			parsed = []string{}
+		}
+		cfg.MCP.Scopes = parsed
+	}
+	return SaveConfigFile(cfgPath, cfg)
 }

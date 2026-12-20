@@ -1,105 +1,141 @@
 <p align="center">
-  <img src="./assets/images/blackdaggerReadme.png" width="190" alt="BlackDagger">
+  <img src="./assets/images/blackdaggerReadme.png" width="180" alt="BlackDagger">
 </p>
 
-# BlackDagger
+<h1 align="center">BlackDagger v3</h1>
 
-Build a workflow, follow a run from its dependency graph to a single step, and keep verifiable evidence for every human decision. BlackDagger provides two editions sharing one consistent dark English interface: **Portable Management** (`2.6.1-local`) and **Classic Server** (`UI 2.0.0`).
+<p align="center">
+  <strong>One binary. One command. Zero manual setup.</strong><br>
+  Self-contained workflow automation, human approval gates, runbooks, scoped MCP for AI clients, and role-separated administration in a single local executable.
+</p>
 
-[English guide](docs/README.md) · [Installation](docs/source/installation.rst) · [Platforms](docs/source/platforms.rst) · [Troubleshooting](docs/source/faq.rst) · [Build and test coverage](docs/source/components/build-matrix.rst)
+<p align="center">
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="docs/source/installation.rst">Quick Start</a> ·
+  <a href="docs/source/platforms.rst">Platforms</a> ·
+  <a href="docs/source/components/commands.rst">CLI &amp; Config</a> ·
+  <a href="docs/source/components/mcp.rst">MCP &amp; AI</a> ·
+  <a href="docs/source/components/build-matrix.rst">Verified Builds</a> ·
+  <a href="docs/source/faq.rst">Troubleshooting</a>
+</p>
 
-## What's New in BlackDagger v3
+---
+
+## Launch in 10 Seconds
+
+BlackDagger **3.0** unifies the entire experience into **one portable binary** (`blackdagger` on macOS/Linux, `blackdagger.exe` on Windows 11 x64) with the dark web UI, bundled Inter fonts, 15 offline workflow templates, GoTTY System Terminal, and 17-tool MCP server built right in.
+
+```sh
+make blackdagger
+./bin/blackdagger start-all
+```
+
+> **Windows 11 x64 (PowerShell):** Verify the SHA-256 sidecar first, then run `.\blackdagger.exe start-all`.
+
+### What `blackdagger start-all` does automatically
+
+- **Creates your workspace and config**: Initializes `~/.blackdagger/workspace` with a clean, editable `blackdagger.yaml`.
+- **Generates role-separated keys**: Creates three distinct owner-only (`0600`) high-entropy keys under `secrets/` (`operator.key`, `admin.key`, `mcp.key`).
+- **Turns on every module cleanly**: Enables read-only GoTTY **System Terminal** with dedicated administrator governance and authenticated **HTTP MCP** with all 17 scoped tools (`evidence,inventory,docs` + human-reviewed proposals).
+- **Writes ready-to-use AI client configs**: Generates `clients/claude-mcp.json`, `clients/generic-mcp.json`, `clients/codex-setup.sh`, and `clients/codex-setup.ps1` using `${BD_MCP_TOKEN}` (raw secrets are never written into JSON).
+- **Picks a free local port & signs you in**: Automatically finds an open loopback port (`8080`–`8090`), prints a single-use 2-minute bootstrap URL, and lands your browser straight into **Alpha / Admin** without a password prompt while keeping every unauthenticated request locked behind `401`.
+
+---
+
+## Simple by Default. Configurable Whenever You Want.
+
+Prefer custom ports, custom paths, or minimal profiles? Every setting can be changed **in the browser** or **from files and flags**, always following one clear precedence chain:
+
+```text
+CLI flags  >  BLACKDAGGER_* env vars  >  blackdagger.yaml  >  Built-in defaults
+```
+
+- **In the UI**: Open **Connections → Workspace configuration** to edit port, base path, System Terminal, HTTP MCP, MCP review, and read scopes, then click **Save configuration** to write `blackdagger.yaml` atomically.
+- **From the CLI**: Flags work before or after any subcommand:
+
+```sh
+./bin/blackdagger start-all --data "My Workspace" --port 9090 --base /local/
+./bin/blackdagger start-all --no-mcp --no-browser
+./bin/blackdagger init --data "Team Workspace" --port 9091
+./bin/blackdagger config --data "Team Workspace"
+```
+
+See the [Unified CLI & Configuration Reference](docs/source/components/commands.rst) for the complete `blackdagger.yaml` schema and all `BLACKDAGGER_*` overrides.
+
+---
+
+## Built for Real Operations
+
+### Visual Workflows, Approvals & Error Investigation
+- **15 verified offline templates**: 5 templates per collection (`default`, `cart`, `devsecops`) covering integer calculations, config validation, human change approvals, release manifest reports, state migration checks, evidence triage gates, and artifact audits—backed by 16 built-in offline actions and custom typed wrappers.
+- **Versioned editor & interactive graph**: Compare up to **20 saved revisions** side-by-side and load any previous revision cleanly, inspect a zoomable dependency graph with explicit sequential execution notes, and jump directly from any step error or remediation hint to its highlighted lines via **Locate step in YAML**.
+- **Human approval gates**: Pause on `human.task` steps, record SSE-safe **Decision notes** stamped with actor and UTC timestamp, and trace bidirectional retry chains (**Previous attempt** ↔ **Next retry**).
+- **Scalable history & masked-first search**: Cursor-paginate past 100+ runs with state filters and search across all log pages safely—every line is masked *before* matching so redacted secrets can never be probed.
+- **Multi-page Project Wiki**: Author both workflow-linked runbooks and folder-grouped project runbooks (e.g., `operations/incident`) with up to **50 retained revisions**.
 
 ### Dedicated Administrator Role & System Terminal
-- **Role separation across editions**: Portable management adds `-admin-access-file`, `-admin-user`, and container secret `/run/secrets/admin_access` to separate dedicated administrators (`admin`) from day-to-day operators (`maintainer`). Classic server supports optional `BLACKDAGGER_ADMIN_USERNAME` and `BLACKDAGGER_ADMIN_PASSWORD` with sanitized JSONL audit logging (`system-terminal-audit.jsonl`).
-- **Session governance & remote revocation**: Admin sessions enforce strict lifetimes (`30m` maximum, `5m` idle timeout without passive SSE extension) and opaque handles (`S-...`). The integrated **Administration** tab inside **System Terminal** exposes explicit permissions, active sessions with **Terminate** / **Revoke other sessions** / **End my session**, sanitized audit logs, and direct jumps to masked run output.
-- **Explicit security boundary**: Interactive host OS shell / PTY execution remains disabled by policy, with zero external page redirects. Architectural prerequisites for any future host administration model are documented in [System Terminal](docs/source/components/system-terminal.rst).
+- **Strict role separation**: Isolates dedicated administrators (`admin`, 30-minute max / 5-minute idle session policy without passive SSE extension) from day-to-day operators (`maintainer`).
+- **Live telemetry & session governance**: Stay inside BlackDagger with zero external page redirects. View read-only GoTTY runtime metrics alongside the **Administration** tab: explicit permission chips, active sessions with opaque handles (`S-...`), remote revocation (**Terminate**, **Revoke other sessions**, **End my session**), sanitized audit trails, and one-click jumps to masked run output.
+- **Explicit security boundary**: Unrestricted interactive host OS shell / PTY execution remains **intentionally disabled by policy**; architectural prerequisites for any future host-administration broker are documented in [System Terminal](docs/source/components/system-terminal.rst).
 
-### Workflow Management, Inspection & Runbooks
-- **15 verified offline templates & 64-file legacy static audit**: Expanded the offline library from 9 integer-array `jq` templates to **15 templates** (5 per collection across `default`, `cart`, and `devsecops`), adding multi-action workflows for config validation, human change approval, release manifest checksums, state migration checks, evidence triage gates, and artifact audits. All 64 historical YAML files are statically audited in `ARCHIVE.md` and remain excluded from Portable execution.
-- **Scalable history, masked search & retry lineage**: Cursor-paginated execution history beyond 100 attempts with state filter chips, bidirectional retry navigation (**Previous attempt** and **Next retry**), and server-side **masked-first** cross-page log search (`Search all pages`) that masks every line before matching so redacted secrets can never be probed.
-- **Editor, graph, error investigation & approvals**: Workflow revision history (20 revisions with side-by-side diff and load), field-level validation remediation hints, collapsible 16-action reference, zoomable dependency graphs with explicit sequential execution notes, step error remediation hints with **Locate step in YAML**, and SSE-safe human approval **Decision notes** recorded with actor and UTC timestamp.
-- **Multi-page folder-organized Project Wiki**: Author workflow-linked runbooks and folder-grouped project runbooks (for example, `operations/incident`) with up to 50 retained revisions.
+### Scoped MCP for OpenAI Codex, Claude Code & Any MCP Client
+- **Standards-compliant interoperability**: Verified offline with real OpenAI Codex CLI, Claude Code CLI, and generic MCP clients across protocol versions `2024-11-05` through `2025-11-25`, complete with tool titles, behavioral annotations, and copyable **Generic MCP (JSON)** snippets.
+- **Granular read scopes & human-reviewed changes**: Start with 4 stdio tools or 9 default HTTP read tools, add `evidence,inventory,docs` (`compare_reports`, `get_tool_inventory`, `list_wiki_pages`, `get_wiki_page`, `validate_workflow`), and pair with `-mcp-review` for human-approved proposals (17 tools total).
+- **AI vs. Admin wall**: MCP bearer tokens are unconditionally refused on all `api/v2/admin/*`, `api/v2/system-terminal`, and `api/v2/config` endpoints.
 
-### Scoped MCP & AI Client Interoperability
-- **Standards-compliant client support**: Verified offline with OpenAI Codex, Claude Code, and generic MCP clients across protocol versions `2024-11-05` through `2025-11-25`, complete tool titles and behavioral annotations, and a **Generic MCP (JSON)** template in **Connections**.
-- **Opt-in read scopes & human-reviewed proposals**: Pass `-mcp-scopes evidence,inventory,docs` to unlock `compare_reports`, `get_tool_inventory`, `list_wiki_pages`, `get_wiki_page`, and `validate_workflow` alongside the 9 default HTTP read tools and 3 `-mcp-review` human-approval tools (17 tools total).
-- **Strict AI vs. admin isolation**: MCP bearer keys are refused on all `api/v2/admin/*` and `api/v2/system-terminal` routes.
+---
 
-## Editions
+## Try Your First Run
 
-| Edition | Use it for | Where it runs |
+Once `blackdagger start-all` opens your browser:
+
+1. Open **Library → Change approval → Use template** (or **Response times** for a fast calculation), validate the graph, and click **Start**.
+2. When the `human.task` gate pauses, add a short **Decision note** and choose **Approve**, **Reject**, or **Stop**.
+3. Click any node in the zoomable graph to inspect **Step details**, highlight its lines in **YAML**, or search **Masked output** across all pages.
+4. Open **System Terminal → Administration** to inspect active sessions and sanitized audit logs, or open **Connections** to adjust workspace settings and inspect all 17 active MCP tools.
+
+Continue with the [Quick Start Walkthrough](docs/source/quickstart.rst), [Run Inspector Guide](docs/source/components/management.rst), and [15 Verified Templates](docs/source/components/workflow-collections.rst).
+
+---
+
+## Choose the Right Console
+
+| Panel | Who can open it | What it does |
 | --- | --- | --- |
-| **Portable management** · 2.6.1-local | Local workflows, approvals, multi-page Wiki, evidence, scoped MCP, admin sessions and API v2 | macOS, Linux, local Docker and an unsigned Windows 11 x64 test candidate |
-| **Classic server** · UI 2.0.0 | Existing DAG files, CLI, v1 clients, executors, nodes, scheduling and admin-gated System Terminal | Linux and macOS |
+| [Terminal](docs/source/components/commands.rst) | Maintainer or Admin | 17 workflow commands (`ls`, `use ID`, `steps`, `start`, `logs`, `wiki`, and more) inside the browser. |
+| [Diagnostics](docs/source/components/commands.rst#run-diagnostics) | Maintainer or Admin (on a run) | 6 fixed inspection controls: Help, Version, Health, Status, Summary, and Clear. |
+| [System Terminal](docs/source/components/system-terminal.rst) | Dedicated Admin (auto-enabled in `start-all`) | Embedded read-only GoTTY telemetry, session revocation, sanitized audit log, and masked-output jump. No host OS shell. |
 
-The editions keep separate data. Use different ports and workspaces. [Import selected Classic history](docs/source/components/storage.rst) into an empty portable workspace. Keep the matching Classic snapshot for recovery.
+---
 
-## Quick start
+## The BlackDagger Ecosystem
 
-On Linux or macOS with Go 1.27.5 and cached dependencies, start a disposable local workspace:
-
-```sh
-make management
-bin/management -data "Demo Workspace" -port 0 -base /local/
-```
-
-To test dedicated admin separation, System Terminal, and scoped HTTP MCP locally (using three distinct mode-`0600` credential files of at least 32 characters each):
-
-```sh
-BLACKDAGGER_GOTTY_ENABLED=true bin/management \
-  -data "Demo Workspace" -port 8080 -base /local/ \
-  -access-file operator.key \
-  -admin-access-file admin.key -admin-user admin \
-  -mcp-key-file mcp.key -mcp-scopes evidence,inventory,docs -mcp-review
-```
-
-Open the printed loopback address. For full production and container setup see [management setup](MANAGEMENT.md).
-
-1. Open **Library → Change approval → Use template** (or **Response times** for a fast integer-array example). Validate the graph, check **Version history** after saving an edit, and choose **Start**.
-2. When a `human.task` step pauses, enter an optional **Decision note** and choose **Approve**, **Reject**, or **Stop**.
-3. Select a step in the zoomable graph to inspect **Step details**, highlight its lines in **YAML**, or search **Masked output** across all pages.
-4. Open **Wiki** to maintain workflow runbooks and folder-organized project runbooks, or open **System Terminal → Administration** as `admin` to review active sessions and audit records.
-
-Continue with the [walkthrough](docs/source/quickstart.rst), [run inspector](docs/source/components/management.rst), [15 sample results](docs/source/components/workflow-collections.rst), and [16 actions and custom wrappers](docs/source/components/blackdagger-yamls.rst).
-
-## Choose the right console
-
-| Panel | Access | Use |
+| Module | What it provides | Guide |
 | --- | --- | --- |
-| [Terminal](docs/source/components/commands.rst) | Portable maintainer or admin | 17 workflow commands including ``ls``, ``use ID`` and ``steps`` |
-| [Diagnostics](docs/source/components/commands.rst#run-diagnostics) | Portable maintainer or admin, selected attempt | Help, Version, Health, Status, Summary and Clear |
-| [System Terminal](docs/source/components/system-terminal.rst) | Opt-in dedicated admin (``-admin-access-file`` or Classic ``BLACKDAGGER_ADMIN_*``) or protected maintainer | Embedded read-only GoTTY metrics, active sessions with revocation, sanitized audit trail and masked-output jump |
+| **BlackDagger Core** (`3.0.0-local`) | Unified single binary (`blackdagger` / `blackdagger.exe`), dark web UI, API v2, workflow engine, Wiki, System Terminal, and MCP. | [Setup & Operations](MANAGEMENT.md) |
+| **Workflow Collections** (`flow/*`) | 15 verified offline templates across `default`, `cart`, and `devsecops` plus static compatibility audits of 64 historical YAML files. | [Collections](docs/source/components/workflow-collections.rst) |
+| **Blackcart** | Hardened non-root (`UID 65532`) scratch Docker packaging and offline SHA-256 package inventory verification. | [Blackcart](docs/source/components/blackcart.rst) · [Compose](docs/source/docker-compose.rst) |
+| **Web Kit** (`2.4.2`) | Optional Manifest V3 Chromium companion for paired read-only status popups and approval-gated local demo replay. | [Web Kit](docs/source/components/web-kit.rst) |
+| **GitHub Infra** | Tamper-evident passive archive of 30 retired workflow definitions with offline governance verification. | [GitHub Infra](docs/source/components/github-infra.rst) |
+| **Evidence & Assistant** | Offline JSON/SARIF report comparison, quality gates, and deterministic local review under a shared budget. | [Review & Quality](docs/source/components/review.rst) |
 
-System Terminal stays in the current page with zero external redirects and no host OS shell. Pause disconnects and Resume starts a fresh stream. Blackcart uses the portable interface.
+---
 
-## Connect the workspace
+## Platform Support & Legacy Classic Mode
 
-| Component | Role and limits |
-| --- | --- |
-| [API v2](docs/source/components/api.rst) | Read authorized workflows, 101+ paginated history, retry lineage, masked-first log search, multi-page Wiki and admin sessions/audit. |
-| [Codex, Claude Code and MCP](docs/source/components/mcp.rst) | Choose 4 stdio reads, 9 authenticated HTTP reads, opt-in scopes (``evidence,inventory,docs``) or up to 17 tools with human review. Admin routes are always refused. |
-| [Web Kit 2.4.2](docs/source/components/web-kit.rst) | Pair the Chromium status popup. Record and approve a sequence in the packaged local demo. |
-| [Blackcart](docs/source/components/blackcart.rst) | Check package metadata or use the minimal [Compose distribution](docs/source/docker-compose.rst). |
-| [GitHub Infra](docs/source/components/github-infra.rst) | Inspect existing local results from retired jobs. |
-| [Evidence and Assistant](docs/source/components/review.rst) | Compare JSON or SARIF, check quality offline and review three local roles under a shared budget. |
+| Platform | Binary | Verified Scope (`3.0.0-local`) |
+| --- | --- | --- |
+| **macOS** | `bin/blackdagger` (`bin/management` alias) | ARM64 host Go `-race`, CLI smoke/contracts/examples, real Codex & Claude Code MCP. Intel Mac unverified. |
+| **Linux & Docker** | `blackdagger-linux` / non-root scratch image | ARM64 isolated Docker suite (21 workflows / 127 checks, 33 integration checks, `start-all`, ecosystem, operations, System Terminal, navigation, Compose overlays). AMD64 needs a separate run. |
+| **Windows 11 x64** | Standalone `blackdagger.exe` | Unsigned cross-build (`COMPILED_ONLY`). PE32+, SHA-256, CycloneDX SBOM, and 27 embedded assets verified. Native checks (`W02`, `W05`, `W06`) and 11 owner manual checks remain open. |
 
-## Keep an existing Classic installation
+**Need legacy Classic DAGs on Unix?** Build the opt-in Classic binary with `make build-classic` (`bin/blackdagger-classic server`) to keep existing [Classic CLI](docs/source/cli.rst), [web interface](docs/source/web_interface.rst), [API v1](docs/source/rest.rst), [executors](docs/source/executors.rst), and [scheduler](docs/source/scheduler.rst) workflows running, or [selectively import Classic history](docs/source/components/storage.rst) into your unified v3 workspace.
 
-Use [Classic CLI](docs/source/cli.rst), [web interface](docs/source/web_interface.rst) and [API v1](docs/source/rest.rst). With a prepared build, ``bin/blackdagger server`` starts the UI on loopback. Review the configured DAG directory, [access](docs/source/auth.rst), [configuration](docs/source/config.rst) and [schedule](docs/source/scheduler.rst) before enabling a scheduler.
+---
 
-See [DAG YAML](docs/source/yaml_format.rst), [examples](docs/source/examples.rst), [executors](docs/source/executors.rst), [imports](docs/source/roadmap_features/03_imports.rst), [callbacks](docs/source/roadmap_features/04_lifecycle_callbacks.rst), [notifications](docs/source/email.rst) and [remote nodes](docs/source/remote.rst).
+## Verification, History & License
 
-## Verify and contribute
-
-Follow [development](docs/source/contrib.rst) and [verification and rollback](docs/source/components/verification.rst). The Windows EXE contains the management UI. Its native checks and the owner's manual worksheet remain open. Check the full digest before testing.
-
-In a local handoff open ``artifacts/map/index.html``, ``artifacts/pass2/gallery/index.html``, ``artifacts/readme/index.html`` or ``artifacts/guide/index.html`` from the common workspace. The [documentation build](docs/README.md) keeps reviewed screenshots and binary evidence outside source history. The [historical roadmap](docs/source/roadmap_updates.rst) records previous Classic work. [Feature coverage](docs/source/components/build-matrix.rst) distinguishes delivered features from proposals.
-
-## Project history and license
-
-Earlier Classic videos cover [installation](https://www.youtube.com/watch?v=GnFJlfEfxSk), [usage](https://www.youtube.com/watch?v=ezeudtCWI3w) and [DAG creation](https://www.youtube.com/watch?v=1oVbahg1R5I). Menus and setup have changed since those recordings.
-
-BlackDagger appeared at Black Hat Arsenal [USA 2024](https://www.blackhat.com/us-24/arsenal/schedule/index.html#blackdagger-39274), [SecTor 2024](https://www.blackhat.com/sector/2024/arsenal/schedule/index.html#blackdagger-40889), [Europe 2024](https://www.blackhat.com/eu-24/arsenal/schedule/index.html#blackdagger-41344) and [Asia 2025](https://www.blackhat.com/asia-25/arsenal/schedule/index.html#blackdagger-43296).
-
-BlackDagger was forked from [Dagu](https://github.com/dagu-dev/dagu). This project is licensed under the [GNU GPLv3](LICENSE.md).
+- Review [Verification & Recovery](docs/source/components/verification.rst), [Build & Feature Matrix](docs/source/components/build-matrix.rst), and [Contributing](docs/source/contrib.rst).
+- Earlier Classic walkthrough videos cover [installation](https://www.youtube.com/watch?v=GnFJlfEfxSk), [usage](https://www.youtube.com/watch?v=ezeudtCWI3w), and [DAG creation](https://www.youtube.com/watch?v=1oVbahg1R5I) (note that unified v3 menus and zero-config launch supersede those older steps).
+- Featured at Black Hat Arsenal [USA 2024](https://www.blackhat.com/us-24/arsenal/schedule/index.html#blackdagger-39274), [SecTor 2024](https://www.blackhat.com/sector/2024/arsenal/schedule/index.html#blackdagger-40889), [Europe 2024](https://www.blackhat.com/eu-24/arsenal/schedule/index.html#blackdagger-41344), and [Asia 2025](https://www.blackhat.com/asia-25/arsenal/schedule/index.html#blackdagger-43296).
+- Originally forked from [Dagu](https://github.com/dagu-dev/dagu). Licensed under the [GNU GPLv3](LICENSE.md).

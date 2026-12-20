@@ -32,7 +32,17 @@ and omit the language switch. The navigation check repeats keyboard and
 zoom tests in English and Turkish browser locales. Open the comparison report in the private evidence package
 to inspect the full screens and the different actions each edition offers.
 
-The Pass 2 ecosystem check (`blackdagger/acceptance/ecosystem_features.cjs`) runs
+The unified zero-config check (`blackdagger/acceptance/start_all_test.cjs`)
+runs in isolated offline Docker Chromium and verifies ``blackdagger start-all``
+with zero manual keys or environment variables: auto-provisioned
+``blackdagger.yaml``, mode-``0600`` ``secrets/{operator,admin,mcp}.key``,
+``clients/*`` snippets, unauthenticated ``401`` refusal, 17-tool scoped HTTP
+MCP with admin-route rejection, single-use 2-minute bootstrap unlock into
+``Alpha / Admin``, one-time token reuse rejection, auto-enabled System Terminal
+Administration, atomic config persistence from **Connections → Workspace
+configuration**, and zero horizontal overflow at 390 CSS pixels.
+
+The Pass 2 / v3 ecosystem check (`blackdagger/acceptance/ecosystem_features.cjs`) runs
 in isolated offline Docker Chromium and exercises dedicated admin role
 separation, active session listing and remote revocation, direct jump to masked
 output, 105-attempt history pagination, bidirectional retry lineage,

@@ -90,10 +90,10 @@ const { chromium } = require('playwright'),
     const terminal = p.locator('#terminal-tabs button')
     assert.equal(await terminal.count(), 4)
     for (const [i, expected] of [
-      ['../pass2/features/03-admin-panel-before-revoke.png', '../pass2/features/result.json'],
+      ['../v3/features/03-admin-panel-before-revoke.png', '../v3/features/result.json'],
       ['../readme/gotty-classic-live.png', '../gotty/result.json'],
-      ['../pass2/features/13-mobile-admin.png', '../pass2/features/result.json'],
-      ['../pass2/system-terminal-linux/linux/Management-live.png', '../pass2/system-terminal-linux/linux/result.json'],
+      ['../v3/features/13-mobile-admin.png', '../v3/features/result.json'],
+      ['../v3/system-terminal/linux/Management-live.png', '../v3/system-terminal/linux/result.json'],
     ].entries()) {
       await terminal.nth(i).click()
       await p.locator('#terminal-tabs button[aria-pressed=true]').filter({ hasText: await terminal.nth(i).innerText() }).waitFor()
@@ -150,7 +150,7 @@ const { chromium } = require('playwright'),
       browser: b.version(),
     }
     fs.writeFileSync(
-      'artifacts/pass2/map-browser.json',
+      'artifacts/v3/map-browser.json',
       JSON.stringify(result, null, 2) + '\n',
     )
     console.log(result)

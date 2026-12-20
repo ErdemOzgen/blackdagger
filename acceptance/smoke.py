@@ -38,7 +38,7 @@ class Smoke(unittest.TestCase):
             self.assertEqual(json.loads(answer)["code"], i)
 
     def test_W01_U04(self):
-        self.assertIn(b"2.6.1-local", self.check_cli([binary, "version"], 0))
+        self.assertIn(b"3.0.0-local", self.check_cli([binary, "version"], 0))
         self.assertIn(b"UNSUPPORTED_EXECUTOR", self.check_cli([binary, "shell"], 2))
         for name, status, code in [("success", 0, "OK"), ("cycle", 2, "CYCLE")]:
             f = Path("plan/fixtures", name + ".yaml").resolve()

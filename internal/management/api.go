@@ -28,6 +28,7 @@ type object map[string]any
 type Session struct {
 	ID, Subject, Role, Project string
 	Permissions                []string
+	CookieAuth                 bool
 	Created, LastActive        time.Time
 	IdleTimeout                time.Duration
 	Until, Opened, Used        time.Time
@@ -67,6 +68,12 @@ type App struct {
 	MCPKey                                   string
 	MCPReview                                bool
 	MCPEvidence, MCPInventory, MCPDocs       bool
+	Mode, ConfigPath                         string
+	AutoProvisioned, NoBrowser               bool
+	ConfigPort                               int
+	bootstrapToken                           string
+	bootstrapRole, bootstrapSubject          string
+	bootstrapUntil                           time.Time
 	proposals                                map[string]*proposal
 	mu                                       sync.Mutex
 	Dir, Host, Password, Base, Project, Role string
@@ -134,19 +141,49 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.httpMCP(w, r)
 		return
 	}
+	if path == "api/v2/bootstrap" {
+		if ext || r.Method != "GET" {
+			fail(w, 403, "Forbidden")
+			return
+		}
+		a.mu.Lock()
+		role, sub, ok := a.consumeBootstrap(r.URL.Query().Get("token"), a.now())
+		if !ok {
+			_ = a.audit(nil, "bootstrap", false)
+			a.mu.Unlock()
+			fail(w, 401, "Unauthorized")
+			return
+		}
+		a.pruneSessions(a.now())
+		sessKey := a.newSession(role, sub)
+		a.Sessions[sessKey].CookieAuth = true
+		_ = a.audit(a.Sessions[sessKey], "bootstrap", true)
+		a.mu.Unlock()
+		http.SetCookie(w, &http.Cookie{Name: "bd", Value: sessKey, HttpOnly: true, Path: a.Base, SameSite: http.SameSiteStrictMode})
+		http.Redirect(w, r, a.Base, http.StatusSeeOther)
+		return
+	}
 	auth := r.Header.Get("Authorization")
 	bearer := strings.HasPrefix(auth, "Bearer ")
 	authRole, authSubject := a.Role, a.Role
+	usedCookie := false
 	if !bearer && !ext && a.hasBrowserAuth() {
-		var valid bool
-		authRole, authSubject, valid = a.authenticateBasic(r)
-		if !valid {
-			a.mu.Lock()
-			_ = a.audit(nil, "auth.denied", false)
-			a.mu.Unlock()
-			w.Header().Set("WWW-Authenticate", `Basic realm="Management"`)
-			fail(w, 401, "Unauthorized")
-			return
+		if auth == "" {
+			if cRole, cSub, ok := a.validBrowserCookie(r, a.now()); ok {
+				authRole, authSubject, usedCookie = cRole, cSub, true
+			}
+		}
+		if !usedCookie {
+			var valid bool
+			authRole, authSubject, valid = a.authenticateBasic(r)
+			if !valid {
+				a.mu.Lock()
+				_ = a.audit(nil, "auth.denied", false)
+				a.mu.Unlock()
+				w.Header().Set("WWW-Authenticate", `Basic realm="Management"`)
+				fail(w, 401, "Unauthorized")
+				return
+			}
 		}
 	}
 	if !strings.HasPrefix(path, "api/v2/") {
@@ -158,7 +195,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			gottyview.License(w, r)
 			return
 		}
-		if path == "" {
+		if path == "" && !usedCookie {
 			a.mu.Lock()
 			a.pruneSessions(a.now())
 			http.SetCookie(w, &http.Cookie{Name: "bd", Value: a.newSession(authRole, authSubject), HttpOnly: true, Path: a.Base, SameSite: http.SameSiteStrictMode})
@@ -192,6 +229,13 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Report                                       json.RawMessage
 		Instruction, Task                            string
 		Budget                                       int
+		Port                                         *int     `json:"port"`
+		Base                                         string   `json:"base"`
+		SystemTerminal                               *bool    `json:"systemTerminal"`
+		MCPEnabled                                   *bool    `json:"mcpEnabled"`
+		MCPReview                                    *bool    `json:"mcpReview"`
+		NoBrowser                                    *bool    `json:"noBrowser"`
+		MCPScopes                                    []string `json:"mcpScopes"`
 	}
 	if r.Method == "POST" {
 		if (!ext && origin != "http://"+a.Host) || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
@@ -234,6 +278,17 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		kind = "summary"
 	case "definition", "inventory", "library", "connections", "inspect", "wiki", "wiki-pages", "wiki-page", "reviews", "system":
 		kind = "manage"
+	case "config":
+		if r.Method == "POST" {
+			method = "POST"
+			if a.adminSeparated() {
+				kind = "admin.sessions"
+			} else {
+				kind = "manage"
+			}
+		} else {
+			kind = "manage"
+		}
 	case "output":
 		kind = "masked"
 	case "reports", "analysis", "sources":
@@ -378,6 +433,21 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response["entries"] = entries
+	case "config":
+		canEdit := !ext && !bearer && (!a.adminSeparated() || canAdmin) && a.sessionAllows(s, "manage", now)
+		if r.Method == "POST" {
+			if !canEdit {
+				fail(w, 403, "Forbidden")
+				return
+			}
+			if err := a.saveUserConfig(input.Port, input.Base, input.SystemTerminal, input.MCPEnabled, input.MCPReview, input.NoBrowser, input.MCPScopes); err != nil {
+				fail(w, 400, err.Error())
+				return
+			}
+			response["saved"] = true
+			response["restartRequired"] = true
+		}
+		response["config"] = a.publicConfig(canEdit)
 	case "system-terminal":
 		a.serveTerminal(w, r, sessionKey, s)
 		return

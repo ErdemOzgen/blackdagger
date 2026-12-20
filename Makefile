@@ -176,11 +176,18 @@ addlicense:
 # Internal targets
 ##############################################################################
 
-# build-bin builds the go application.
+# build-bin builds the unified cross-platform BlackDagger binary (bin/blackdagger + bin/management alias).
 build-bin:
-	@echo "${COLOR_GREEN}Building the binary...${COLOR_RESET}"
+	@echo "${COLOR_GREEN}Building unified BlackDagger binary...${COLOR_RESET}"
 	@mkdir -p ${BIN_DIR}
-	@go build -ldflags="$(LDFLAGS)" -o ${BIN_DIR}/${APP_NAME} .
+	@go build -trimpath -buildvcs=false -ldflags="-s -w" -o ${BIN_DIR}/${APP_NAME} ./cmd/management
+	@cp ${BIN_DIR}/${APP_NAME} ${BIN_DIR}/management
+
+# build-classic builds the legacy Unix Classic scheduler/CLI binary separately.
+build-classic:
+	@echo "${COLOR_GREEN}Building legacy Classic binary...${COLOR_RESET}"
+	@mkdir -p ${BIN_DIR}
+	@go build -ldflags="$(LDFLAGS)" -o ${BIN_DIR}/${APP_NAME}-classic .
 
 # build-ui builds the frontend codes.
 build-ui:
@@ -254,7 +261,8 @@ certs-check:
 	@echo "${COLOR_GREEN}Checking CA certificate...${COLOR_RESET}"
 	@openssl x509 -in ${SERVER_CERT_FILE} -noout -text
 
-.PHONY: windows-management linux-management management
+.PHONY: blackdagger windows-management linux-management management build-classic
+blackdagger: management
 windows-management:
 	python3 -B acceptance/build.py windows
 linux-management:

@@ -1,17 +1,23 @@
 BlackDagger documentation
 =========================
 
-Choose a workspace
-------------------
+One binary. One command. Ready out of the box.
+----------------------------------------------
 
-**Portable management** runs a local workspace with a browser interface.
-Use it to edit workflows, inspect attempts, keep runbooks and review evidence.
-Start with :doc:`platforms`, then :doc:`quickstart` for a calculation that
-runs offline.
+**BlackDagger 3.0** ships as a single unified ``blackdagger`` binary across
+macOS, Linux, Docker, and Windows 11 x64. Run ``blackdagger start-all`` to
+launch a private local workspace with the embedded dark web UI, 15 offline
+workflow templates, folder-organized Wiki runbooks, read-only GoTTY **System
+Terminal** with dedicated administrator controls, and scoped **MCP** (17 tools)
+for OpenAI Codex and Claude Code—with zero manual setup and full configuration
+control whenever you want it.
 
-**Classic BlackDagger** runs and schedules existing DAG files on Linux and
-macOS. Start with :doc:`cli` and :doc:`web_interface`. The two editions
-share dashboard controls and use separate storage and execution engines.
+Start with :doc:`installation`, :doc:`quickstart`, and :doc:`platforms`.
+
+For existing Unix deployments that rely on shell/cron DAG files, the legacy
+**Classic BlackDagger** server and scheduler remain available as an opt-in
+build (``make build-classic`` → ``bin/blackdagger-classic``). See :doc:`cli`
+and :doc:`web_interface`.
 
 .. list-table::
    :header-rows: 1
@@ -19,24 +25,24 @@ share dashboard controls and use separate storage and execution engines.
 
    * - I want to
      - Open
-   * - Identify a build or check feature coverage
+   * - Launch everything in one command (``start-all``)
+     - :doc:`installation`, :doc:`quickstart`
+   * - Identify a build or check verified digests
      - :doc:`components/build-matrix`
-   * - Install or change platforms
-     - :doc:`installation`, :doc:`docker-compose`, :doc:`components/verification`
-   * - Create and debug a workflow
+   * - Configure via ``blackdagger.yaml``, env vars, or UI
+     - :doc:`components/commands`, :doc:`components/api`
+   * - Create, version, and debug workflows
      - :doc:`components/blackdagger-yamls` and :doc:`components/management`
-   * - Compare the nine examples with their expected output
+   * - Compare all 15 offline templates and 64 audited legacy files
      - :doc:`components/workflow-collections`
-   * - Find a command or API
-     - :doc:`components/commands`, :doc:`components/api`, :doc:`rest`
-   * - Connect a client
+   * - Connect Codex, Claude Code, or Web Kit
      - :doc:`components/mcp` or :doc:`components/web-kit`
-   * - Watch live GoTTY output
+   * - Inspect live GoTTY metrics and admin sessions
      - :doc:`components/system-terminal`
-   * - Check a package or report
-     - :doc:`components/blackcart`, :doc:`components/github-infra`, :doc:`components/review`
-   * - Recover a workspace
-     - :doc:`components/storage` and :doc:`faq`
+   * - Run in Docker, verify packages, or review evidence
+     - :doc:`docker-compose`, :doc:`components/blackcart`, :doc:`components/github-infra`, :doc:`components/review`
+   * - Recover a workspace or verify Windows handoff
+     - :doc:`components/storage`, :doc:`components/verification`, :doc:`faq`
 
 .. toctree::
    :maxdepth: 1
@@ -50,7 +56,7 @@ share dashboard controls and use separate storage and execution engines.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Portable management
+   :caption: Unified BlackDagger (3.0)
    :hidden:
 
    components/index
@@ -65,7 +71,7 @@ share dashboard controls and use separate storage and execution engines.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Classic server and scheduler
+   :caption: Legacy Classic server and scheduler
    :hidden:
 
    cli
