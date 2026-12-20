@@ -24,17 +24,17 @@ aid.
      - SHA-256 prefix
      - Observed coverage
    * - macOS ARM64 unified binary (``bin/blackdagger`` == ``bin/management``)
-     - ``54f6ac4b74b8``
-     - Go ``-race`` tests & ``go vet`` (all 8 packages), ``smoke.py``, ``contracts.py``, ``test_examples.py``, real Codex & Claude Code MCP (stdio 4, scoped HTTP 17), zero forbidden deps.
+     - ``69b76cd8750a``
+     - Go ``-race`` + ``goleak`` tests & ``go vet`` (all 8 packages including live Unix PTY WebSocket shell), ``smoke.py``, ``contracts.py``, ``test_examples.py``, real Codex & Claude Code MCP (stdio 4, scoped HTTP 17), zero forbidden deps.
    * - Linux ARM64 unified binary (``blackdagger-linux``)
-     - ``7f68dbc1dfd0``
-     - Docker offline suite (`QA-81789204`: 21 workflows / 127 assertions + 33 integration checks), ``start_all_test.cjs`` (8/8 zero-config & config UI), 23 ecosystem checks, 26 operations checks, 12 System Terminal checks, 34 navigation checks, 4 container layouts, and both Compose overlays.
+     - ``e9b025404644``
+     - Docker offline suite (`QA-81789204`: 21 workflows / 127 assertions + 33 integration checks), ``start_all_test.cjs`` (9/9 including live interactive Host Shell + remote Terminate + Config UI), 23 ecosystem checks, 26 operations checks, 12 System Terminal checks, 34 navigation checks, 4 container layouts, and both Compose overlays.
    * - Chromium Web Kit ZIP
      - ``86c79d27a106``
      - Packaged companion in the Linux browser suite (`npm test` 11/11 + 10/10 UI checks), byte-for-byte parity verified.
    * - Windows 11 x64 unified EXE (``blackdagger.exe``)
-     - ``830b52b56fe9``
-     - Unsigned cross-build (`COMPILED_ONLY`, `UNSIGNED_TEST_ONLY`). PE32+, SHA-256, CycloneDX SBOM, and 27 embedded assets parity verified. Native runtime & 11 owner manual checks remain open.
+     - ``26ab13d98cf3``
+     - Unsigned cross-build (`COMPILED_ONLY`, `UNSIGNED_TEST_ONLY`) with native ConPTY backend. PE32+, SHA-256, CycloneDX SBOM, and 28 embedded assets parity verified. Native runtime & 11 owner manual checks remain open.
    * - macOS ARM64 Classic (legacy opt-in)
      - ``bd42e0c398ac``
      - Dedicated admin System Terminal + JSONL audit unit tests, static parse of all 64 historical workflows.
@@ -56,7 +56,7 @@ SHA-256 of ``blackdagger.exe`` is
 
 .. code-block:: text
 
-   830b52b56fe9d1c67fcdbf9caef88e24813c213c38be2a1063480b3d1860689a
+   26ab13d98cf3eba530cbe5f4a662d32d3d2b50dbb4b651c97e364492d507d5b6
 
 Keep the matching owner sheet (``windows-owner.csv``) with this binary.
 Thirteen native checks remain blocked (``BLOCKED_NO_WINDOWS_RUNNER``),
@@ -92,8 +92,9 @@ The unified :doc:`blackdagger-yamls` catalog and legacy Classic
 :doc:`../executors` guide describe the implemented interfaces. Proposed
 external Kubernetes, Lambda, machine learning, data pipeline, general browser,
 Jupyter, and IoT executors remain outside the built-in offline catalog.
-Central fleet management, unrestricted host OS command execution / PTY, a
+Central fleet management, a
 model-backed document generator, and native DOCX or PDF export remain outside
-this release. See :doc:`workflow-collections` for the 15 shipped offline
+this release. Interactive Host Shell is strictly scoped to authenticated local
+administrators on loopback and disabled in scratch containers. See :doc:`workflow-collections` for the 15 shipped offline
 examples and the static compatibility audit of all 64 archived legacy YAML
 files.

@@ -134,11 +134,25 @@ async function run() {
     assert.equal(reuse.status, 401)
     pass('BootstrapTokenSingleUse')
 
-    // 6. System Terminal works out of the box without any manual env var
+    // 6. System Terminal opens straight into live interactive Host Shell + Administration tab
     await page.getByRole('button', { name: 'System Terminal' }).click()
+    await page.getByText(/Host Shell\s*\/\s*Admin/).waitFor()
+    await page.locator('.gt-sh-state[data-state="Live"]').waitFor({ timeout: 10000 })
+    const shellInput = page.locator('[aria-label="Host shell input"]')
+    await shellInput.focus()
+    await page.keyboard.type('printf "BD_SHELL_OUTPUT_%s\\n" OK && uname -s', { delay: 10 })
+    await page.keyboard.press('Enter')
+    await page.locator('.gt-sh-screen').filter({ hasText: 'BD_SHELL_OUTPUT_OK' }).waitFor({ timeout: 10000 })
+    await page.locator('.gt-sh-screen').filter({ hasText: 'Linux' }).waitFor({ timeout: 10000 })
+    await page.screenshot({ path: path.join(outDir, '02-start-all-host-shell.png') })
+    pass('InteractiveHostShellLiveCommand')
+
     await page.getByRole('button', { name: 'Administration' }).click()
     await page.getByText('Dedicated admin role').waitFor()
+    await page.getByText('Active host shells (1)').waitFor()
     await page.screenshot({ path: path.join(outDir, '02-start-all-system-terminal.png') })
+    await page.locator('.gt-admin-card').filter({ hasText: 'Active host shells' }).getByRole('button', { name: 'Terminate', exact: true }).click()
+    await page.getByText('Active host shells (0)').waitFor()
     await page.keyboard.press('Escape')
     pass('AutoEnabledSystemTerminalAndAdminPanel')
 

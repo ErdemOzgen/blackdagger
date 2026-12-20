@@ -32,13 +32,13 @@ When rotating credentials or migrating from earlier releases:
 3. Start the new container or binary and confirm that new credentials return `200`, retired credentials return `401`, and prior sessions are expired.
 4. Rehearse restore into a fresh volume with current credentials kept outside the backup—never restore credential files alongside workflow history. Keep the prior snapshot and matching binary intact for rollback.
 
-## Dedicated Admin Role & System Terminal
+## Dedicated Admin Role, Interactive Host Shell & System Terminal
 
-Enable [System Terminal](docs/source/components/system-terminal.rst) automatically via `blackdagger start-all`, or explicitly in manual mode with `BLACKDAGGER_GOTTY_ENABLED=true`, `-access-file access.local`, and `-admin-access-file admin.local` (distinct mode-`0600` files of at least 32 characters; optional `-admin-user admin`). In containers, use the Compose System Terminal override and mount the admin secret at `/run/secrets/admin_access`.
+Enable [System Terminal](docs/source/components/system-terminal.rst) automatically via `blackdagger start-all` (which also enables the admin-only interactive **Host Shell** via native Unix PTY / Windows ConPTY; toggle live anytime in **Connections → Workspace configuration** or pass `--no-host-shell`), or explicitly in manual mode with `BLACKDAGGER_GOTTY_ENABLED=true`, optional `-host-shell`, `-access-file access.local`, and `-admin-access-file admin.local` (distinct mode-`0600` files of at least 32 characters; optional `-admin-user admin`). In containers (`-container`), Host Shell is unconditionally disabled and read-only GoTTY telemetry runs with `/run/secrets/admin_access`.
 
-- Admin browser sessions enforce **30m max lifetime** and **5m idle timeout** (passive SSE ticks never extend idle time).
-- The integrated **Administration** tab shows active security posture, explicit permission chips, active sessions with opaque handles (`S-...`), remote revocation (**Terminate**, **Revoke other sessions**, **End my session**), sanitized audit logs, and direct jumps to masked run output.
-- Interactive host OS shell / PTY execution remains strictly disabled. **Pause** disconnects, **Resume** reconnects, and **Escape** restores the previous view.
+- Admin browser sessions enforce **30m max lifetime** and **5m idle timeout** (passive telemetry ticks never extend idle time; active shell keystrokes extend idle time up to the 30m ceiling).
+- **Host Shell** requires strict same-origin + single-use 30-second WebSocket tickets (`POST api/v2/admin/shell/ticket` → `GET api/v2/admin/shell/ws`), caps concurrent shells at 4, terminates entire process groups on close/revoke/shutdown, logs lifecycle events to `audit.jsonl`, and unconditionally blocks operators, viewers, Web Kit, and MCP clients.
+- The integrated **Administration** tab shows active security posture, explicit permission chips, active host shells and browser sessions with remote **Terminate**, sanitized audit logs, and direct jumps to masked run output.
 
 ## Workflows, Controls & Scoped MCP
 

@@ -44,6 +44,8 @@ var boolFlagNames = map[string]bool{
 	"mcp-review":         true,
 	"no-mcp":             true,
 	"no-system-terminal": true,
+	"host-shell":         true,
+	"no-host-shell":      true,
 	"no-review":          true,
 	"h":                  true,
 	"help":               true,
@@ -105,6 +107,8 @@ Common flags (override blackdagger.yaml and BLACKDAGGER_* env vars):
   -no-browser                 Print local URL without launching browser
   -no-mcp                     Disable HTTP MCP in start-all mode
   -no-system-terminal         Disable System Terminal in start-all mode
+  -host-shell                 Enable admin-only interactive web shell (PTY/ConPTY) in standard mode
+  -no-host-shell              Disable interactive web shell in start-all mode
   -no-review                  Disable MCP review proposal tools in start-all mode
   -viewer                     Read-only summary browser mode
   -container                  Container mode using /run/secrets/access
@@ -137,6 +141,8 @@ func run() int {
 	mcpScopes := fs.String("mcp-scopes", "", "optional comma-separated MCP read scopes: evidence,inventory,docs")
 	noMCP := fs.Bool("no-mcp", false, "disable HTTP MCP in start-all mode")
 	noSysTerm := fs.Bool("no-system-terminal", false, "disable System Terminal in start-all mode")
+	hostShellFlag := fs.Bool("host-shell", false, "enable admin-only interactive host shell (PTY/ConPTY)")
+	noHostShell := fs.Bool("no-host-shell", false, "disable interactive host shell in start-all mode")
 	noReview := fs.Bool("no-review", false, "disable MCP review tools in start-all mode")
 
 	reordered := reorderArgs(os.Args[1:])
@@ -232,6 +238,7 @@ func run() int {
 	if allInOne {
 		resolved.Mode = "all-in-one"
 		resolved.SystemTerminal = true
+		resolved.HostShell = true
 		resolved.MCPEnabled = true
 		resolved.MCPReview = true
 		resolved.MCPScopes = []string{"evidence", "inventory", "docs"}
@@ -266,6 +273,9 @@ func run() int {
 			}
 			if fileCfg.SystemTerminal != nil {
 				resolved.SystemTerminal = *fileCfg.SystemTerminal
+			}
+			if fileCfg.HostShell != nil {
+				resolved.HostShell = *fileCfg.HostShell
 			}
 			if fileCfg.AdminUser != "" {
 				resolved.AdminUser = fileCfg.AdminUser
@@ -345,6 +355,19 @@ func run() int {
 	}
 	if *noSysTerm {
 		resolved.SystemTerminal = false
+		resolved.HostShell = false
+	}
+	if setFlags["host-shell"] {
+		resolved.HostShell = *hostShellFlag
+		if *hostShellFlag {
+			resolved.SystemTerminal = true
+		}
+	}
+	if *noHostShell {
+		resolved.HostShell = false
+	}
+	if resolved.Container || resolved.Viewer {
+		resolved.HostShell = false
 	}
 	if *noReview {
 		resolved.MCPReview = false
@@ -552,7 +575,9 @@ func run() int {
 	app.Password = password
 	app.AdminUser = resolved.AdminUser
 	app.AdminPassword = adminPassword
+	app.Container = resolved.Container
 	app.SystemTerminal = resolved.SystemTerminal && isServerMode && !resolved.Viewer && (password != "" || adminPassword != "")
+	app.HostShell = resolved.HostShell && app.SystemTerminal && !resolved.Container
 	app.MCPKey = mcpKey
 	app.MCPReview = resolved.MCPReview && mcpKey != ""
 	app.MCPEvidence = scopeEvidence && mcpKey != ""
@@ -569,6 +594,7 @@ func run() int {
 	done := make(chan struct{})
 	go func() {
 		<-ctx.Done()
+		app.CloseShells()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = server.Shutdown(shutdown)
@@ -592,6 +618,9 @@ func run() int {
 		fmt.Println("Config     :", prov.ConfigPath)
 		fmt.Printf("Admin      : user=%s (key file: %s)\n", resolved.AdminUser, prov.AdminAccessFile)
 		fmt.Printf("Operator   : user=operator (key file: %s)\n", prov.AccessFile)
+		if app.HostShell {
+			fmt.Println("Host Shell : enabled (Admin WebSocket PTY; disable with --no-host-shell or Connections)")
+		}
 		if mcpKey != "" {
 			fmt.Printf("HTTP MCP   : %smcp (key file: %s)\n", url, prov.MCPKeyFile)
 			fmt.Printf("Clients    : %s (claude-mcp.json, generic-mcp.json, codex-setup.sh)\n", prov.ClientsDir)

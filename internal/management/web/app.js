@@ -755,6 +755,10 @@ async function render() {
 }
 let projectName = ''
 let sessionRole = ''
+let hostShellEnabled = false
+ctx.setHostShell = (v) => {
+  hostShellEnabled = Boolean(v)
+}
 function updateBar() {
   const suffix = !canManage
     ? '  /  Read only'
@@ -769,6 +773,7 @@ try {
   const health = await api('health')
   canManage = !!health.canManage
   sessionRole = health.role || ''
+  hostShellEnabled = !!health.hostShell
   if (canManage && health.systemTerminal)
     addSystemTerminal(
       $('#workspace-nav [data-key="terminal"]'),
@@ -779,6 +784,7 @@ try {
         subject: health.subject,
         permissions: health.permissions || [],
         adminSeparated: !!health.adminSeparated,
+        getHostShell: () => hostShellEnabled,
         navigate: (hash) => {
           location.hash = hash.replace(/^#/, '')
         },

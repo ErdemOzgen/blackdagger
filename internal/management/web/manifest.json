@@ -10,6 +10,7 @@
   "operations.css",
   "inspect.js",
   "terminal.js",
+  "shell-terminal.js",
   "system-terminal.js",
   "system-terminal.css",
   "wiki.js",

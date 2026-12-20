@@ -139,8 +139,8 @@ to supply revisions, review decisions and confirmation.
      - ``connections``, ``reviews``, ``config``
      - ``code``, ``revoke``, ``review``, ``logout``, ``config`` (admin-only when separated)
    * - Administration (admin role)
-     - ``bootstrap?token=...`` (single-use 2m unlock), ``admin/sessions``, ``admin/audit``, ``system-terminal``
-     - ``admin/sessions/revoke``
+     - ``bootstrap?token=...`` (single-use 2m unlock), ``admin/sessions``, ``admin/audit``, ``system-terminal``, ``admin/shell/ws`` (WebSocket PTY)
+     - ``admin/sessions/revoke``, ``admin/shell/ticket`` (single-use 30s WS ticket), ``admin/shells/terminate``
 
 When launched via ``blackdagger start-all``, the CLI prints a single-use,
 2-minute loopback URL pointing to ``GET api/v2/bootstrap?token=...``. Visiting

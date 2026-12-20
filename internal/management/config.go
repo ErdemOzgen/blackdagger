@@ -47,6 +47,7 @@ type Config struct {
 	NoBrowser       *bool     `yaml:"no_browser,omitempty" json:"noBrowser"`
 	Viewer          *bool     `yaml:"viewer,omitempty" json:"viewer"`
 	SystemTerminal  *bool     `yaml:"system_terminal,omitempty" json:"systemTerminal"`
+	HostShell       *bool     `yaml:"host_shell,omitempty" json:"hostShell"`
 	AdminUser       string    `yaml:"admin_user,omitempty" json:"adminUser"`
 	AccessFile      string    `yaml:"access_file,omitempty" json:"accessFile,omitempty"`
 	AdminAccessFile string    `yaml:"admin_access_file,omitempty" json:"adminAccessFile,omitempty"`
@@ -67,6 +68,7 @@ type ResolvedConfig struct {
 	Viewer          bool     `json:"viewer"`
 	Container       bool     `json:"container"`
 	SystemTerminal  bool     `json:"systemTerminal"`
+	HostShell       bool     `json:"hostShell"`
 	AdminUser       string   `json:"adminUser"`
 	AccessFile      string   `json:"accessFile,omitempty"`
 	AdminAccessFile string   `json:"adminAccessFile,omitempty"`
@@ -100,6 +102,7 @@ func DefaultAllInOneConfig() Config {
 		NoBrowser:      boolPtr(false),
 		Viewer:         boolPtr(false),
 		SystemTerminal: boolPtr(true),
+		HostShell:      boolPtr(true),
 		AdminUser:      defaultAdminUser,
 		MCP: MCPConfig{
 			Enabled: boolPtr(true),
@@ -258,6 +261,9 @@ func ApplyEnvConfig(r *ResolvedConfig, getenv func(string) string) error {
 	if v, ok := parseEnvBool(getenv("BLACKDAGGER_SYSTEM_TERMINAL")); ok {
 		r.SystemTerminal = v
 	}
+	if v, ok := parseEnvBool(getenv("BLACKDAGGER_HOST_SHELL")); ok {
+		r.HostShell = v
+	}
 	if v := strings.TrimSpace(getenv("BLACKDAGGER_ADMIN_USER")); v != "" {
 		if !ValidateAdminUser(v) {
 			return errors.New("INVALID_ADMIN_PROFILE")
@@ -384,6 +390,7 @@ func ProvisionAllInOne(dir string, resolved *ResolvedConfig) (*Provisioned, erro
 			starter.AdminUser = resolved.AdminUser
 		}
 		starter.SystemTerminal = boolPtr(resolved.SystemTerminal)
+		starter.HostShell = boolPtr(resolved.HostShell)
 		starter.MCP.Enabled = boolPtr(resolved.MCPEnabled)
 		starter.MCP.Review = boolPtr(resolved.MCPReview)
 		starter.MCP.Scopes = append([]string(nil), resolved.MCPScopes...)

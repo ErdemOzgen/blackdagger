@@ -1,29 +1,33 @@
 System Terminal
 ===============
 
-Select **System Terminal** in the BlackDagger sidebar to inspect live process
-metrics and integrated administration controls without leaving your workspace.
-The panel uses the existing dark theme and keeps the previous screen mounted.
-**Close** or **Escape** returns to it. There are no external page redirects and
-no interactive host command prompt. For workflow operations, see
-:doc:`commands`.
+Select **System Terminal** in the BlackDagger sidebar to access both an
+**admin-gated interactive host shell** (native Unix PTY on macOS/Linux, native
+Windows ConPTY on Windows 11 x64) and live read-only GoTTY process telemetry
+plus session/audit administration—all inside the existing dark theme with zero
+external page redirects. For workflow operations, see :doc:`commands`.
 
-What the output means
----------------------
+What each tab provides
+----------------------
 
-* **Runtime** shows the platform of the BlackDagger process, application
-  uptime, Go heap in MiB, goroutine count and completed garbage collections.
-  In a container these describe the application in the container.
-* **Workflows** is available in portable management and Blackcart. It counts
-  each visible workflow once using its latest known state. A missing live
-  observation appears as **unknown**. A partial result is explicitly marked.
-  Classic shows local process data only.
-* **Administration** (portable management) shows the active security boundary
-  (dedicated admin vs. operator), explicit permission chips, active browser
-  sessions with opaque handles (never exposing cookie secrets), remote session
-  revocation (**Terminate**, **Revoke other sessions**, **End my session**),
-  recent workflow runs with a direct **Masked output** jump button, and the
-  sanitized administrative audit trail.
+* **Host Shell** (Admin-only, auto-enabled in ``blackdagger start-all``, opt-in
+  via ``--host-shell`` / ``BLACKDAGGER_HOST_SHELL=true`` / ``host_shell: true``,
+  and toggleable live in **Connections → Workspace configuration**): Opens a
+  real interactive shell (``$SHELL`` / ``zsh`` / ``bash`` / ``sh`` on Unix;
+  ``powershell.exe`` / ``cmd.exe`` on Windows) inside a built-in zero-CDN
+  ANSI/xterm-256color web terminal with TrueColor, alternate screen buffer
+  (``vim``, ``top``, ``less``), resize sync (``TIOCSWINSZ`` / ConPTY),
+  copy/paste, and Unicode/IME support. Always forced **off** in ``-container``
+  and ``-viewer`` modes.
+* **All output / Runtime / Workflows** (GoTTY telemetry): Live read-only process
+  metrics (platform, uptime, Go heap, goroutines, GC cycles, and workflow state
+  counts) arriving every two seconds over an authenticated same-origin SSE
+  stream.
+* **Administration**: Displays active security posture, explicit permission
+  chips, **Active host shells** with one-click remote **Terminate** /
+  **Terminate all shells**, active browser sessions with remote revocation,
+  recent workflow runs with a direct **Masked output** jump, and the sanitized
+  administrative audit trail.
 * Times are UTC. A new sample arrives every two seconds. **Follow** keeps
   the newest lines in view. Turn it off to read earlier lines. The panel
   keeps up to 200 lines in memory, including filtered lines.
@@ -181,34 +185,37 @@ GoTTY's HTTP server, WebSocket upgrader or PTY runner. Any future expansion of
 the terminal subsystem should replace this prerelease dependency with a
 maintained encoder or standard server-sent event framing.
 
-Architectural requirements and security boundaries for future interactive host administration
-----------------------------------------------------------------------------------------------
+Host Shell security architecture & operational boundaries
+---------------------------------------------------------
 
-Unrestricted host OS command execution (interactive shell / PTY) is
-**intentionally outside the implementation scope of this release**. Opening an
-interactive shell inside a web management server fundamentally changes the
-threat model from scoped workflow orchestration to remote host privilege
-escalation. Before introducing interactive host administration in a future
-release, the following architectural controls are required:
+Because an interactive host shell operates with the local OS user's privileges,
+BlackDagger enforces strict layered controls whenever **Host Shell** is enabled:
 
-#. **Strong phishing-resistant authentication**: Replace Basic password-file
-   authentication with short-lived MFA / WebAuthn / hardware-backed admin
-   credentials and mandatory TLS (never plaintext HTTP over non-loopback).
-#. **Explicit RBAC and dual-control break-glass**: Require per-host,
-   time-bounded administrative grants with optional second-operator approval
-   for privileged sessions and automatic session revocation on role change.
-#. **Isolated execution boundary**: Never execute host shells in the management
-   web process. Broker interactive sessions through an isolated, least-privilege
-   agent or OS-level sandbox/container namespace (separate UID, cgroups,
-   dropped capabilities, read-only root where possible) or prefer a structured,
-   allowlisted administrative action broker over arbitrary ``/bin/sh``.
-#. **Immutable session recording and audit**: Stream tamper-evident,
-   append-only session metadata and redacted transcripts to an external
-   write-once store, with strict secret scrubbing before persistence.
-#. **Maintained transport stack**: Remove ``yudai/gotty`` alpha dependencies
-   and enforce strict origin verification, per-session WebSocket subprotocol
-   tokens, rate limits, idle timeouts, and immediate server-side process group
-   termination (``SIGKILL`` cleanup) on disconnect or revocation.
-#. **Strict AI/MCP isolation**: Preserve the non-negotiable invariant that MCP
-   clients, browser extensions and automated assistants can never authenticate
-   to, inspect, or invoke administrative terminal sessions.
+#. **Dedicated ``admin`` role only**: When ``-admin-access-file`` is active
+   (always provisioned automatically in ``blackdagger start-all``), only the
+   ``admin`` role receives the ``host-shell`` permission. Regular operators
+   (``maintainer``), viewers, Web Kit extensions, and MCP/AI clients are
+   unconditionally refused on ``api/v2/admin/shell/*`` and
+   ``api/v2/admin/shells/*``.
+#. **CSWSH / CSRF protection**: Opening a shell requires a same-origin
+   ``POST api/v2/admin/shell/ticket`` call that mints a single-use, 30-second
+   ticket bound to the caller's exact session key and role. The WebSocket
+   upgrade (``GET api/v2/admin/shell/ws?ticket=...``) verifies both strict
+   same-origin ``Origin`` matching and constant-time single-use ticket
+   consumption.
+#. **Bounded sessions & clean process-group termination**: At most **4**
+   concurrent host shells may run. Each shell is bound to its parent admin
+   session (30m max / 5m idle) and monitored by a 2-second watchdog. Closing
+   the tab, logging out, revoking the session, toggling **Interactive host
+   shell** off in **Connections**, hitting an idle/absolute deadline, or
+   clicking **Terminate** immediately terminates the entire process group
+   (``SIGHUP`` + ``SIGKILL`` on Unix; ``TerminateProcess`` +
+   ``ClosePseudoConsole`` on Windows) so no orphan processes remain.
+#. **Sanitized audit trail**: Every ticket, open, close, and termination event
+   is written to ``audit.jsonl`` with subject and opaque handles (``S-...``,
+   ``SH-...``) without logging passwords or raw command transcripts.
+#. **Container & loopback isolation**: Host Shell is unconditionally disabled
+   in ``-container`` and ``-viewer`` profiles and binds strictly to IPv4
+   loopback (``127.0.0.1``). If exposing BlackDagger beyond loopback in a
+   future multi-host deployment, front it with phishing-resistant MFA /
+   WebAuthn, mandatory TLS, and an isolated least-privilege host broker.

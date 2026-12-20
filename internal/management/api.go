@@ -64,6 +64,7 @@ func (a *App) sessionAllows(s *Session, action string, now time.Time) bool {
 
 type App struct {
 	SystemTerminal                           bool
+	HostShell, Container                     bool
 	AdminUser, AdminPassword                 string
 	MCPKey                                   string
 	MCPReview                                bool
@@ -74,6 +75,8 @@ type App struct {
 	bootstrapToken                           string
 	bootstrapRole, bootstrapSubject          string
 	bootstrapUntil                           time.Time
+	shellTickets                             map[string]*shellTicket
+	shells                                   map[string]*activeShell
 	proposals                                map[string]*proposal
 	mu                                       sync.Mutex
 	Dir, Host, Password, Base, Project, Role string
@@ -223,7 +226,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	var input struct {
 		YAML, Parent, Op, Code, Text, Step, ReviewID string
-		Template, Digest, SessionID, Note            string
+		Template, Digest, SessionID, ShellID, Note   string
 		PageID, Folder, Title                        string
 		Revision                                     int
 		Report                                       json.RawMessage
@@ -232,6 +235,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Port                                         *int     `json:"port"`
 		Base                                         string   `json:"base"`
 		SystemTerminal                               *bool    `json:"systemTerminal"`
+		HostShell                                    *bool    `json:"hostShell"`
 		MCPEnabled                                   *bool    `json:"mcpEnabled"`
 		MCPReview                                    *bool    `json:"mcpReview"`
 		NoBrowser                                    *bool    `json:"noBrowser"`
@@ -295,6 +299,14 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		kind = "evidence"
 	case "system-terminal":
 		kind = "system-terminal"
+	case "admin/shell/ticket":
+		method = "POST"
+		kind = "host-shell"
+	case "admin/shell/ws":
+		kind = "host-shell"
+	case "admin/shells/terminate":
+		method = "POST"
+		kind = "admin.sessions"
 	case "admin/sessions":
 		kind = "admin.sessions"
 	case "admin/sessions/revoke":
@@ -314,11 +326,15 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	roleMatchesAuth := !a.adminSeparated() || bearer || ext || s == nil || s.Role == authRole
 	ok := a.sessionAllows(s, kind, now) && roleMatchesAuth && r.Method == method && (project == "" || project == s.Project) && (!bearer || s.Role == "extension")
 	canOpenTerminal := a.SystemTerminal && a.hasBrowserAuth() && !ext && !bearer && roleMatchesAuth && a.sessionAllows(s, "system-terminal", now)
+	canHostShell := a.hostShellEnabled() && !ext && !bearer && roleMatchesAuth && a.sessionAllows(s, "host-shell", now)
 	canAdmin := a.hasBrowserAuth() && !ext && !bearer && roleMatchesAuth && a.sessionAllows(s, "admin.sessions", now)
 	if route == "system-terminal" {
 		ok = ok && canOpenTerminal && gottyview.Valid(r)
 	}
-	if route == "admin/sessions" || route == "admin/sessions/revoke" {
+	if route == "admin/shell/ticket" || route == "admin/shell/ws" {
+		ok = ok && canHostShell
+	}
+	if route == "admin/sessions" || route == "admin/sessions/revoke" || route == "admin/shells/terminate" {
 		ok = ok && canAdmin
 	}
 	if route == "admin/audit" {
@@ -390,6 +406,9 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if canOpenTerminal {
 			response["systemTerminal"] = true
 		}
+		if canHostShell {
+			response["hostShell"] = true
+		}
 		response["canManage"] = a.sessionAllows(s, "manage", now)
 		response["canAdmin"] = canAdmin
 		response["adminSeparated"] = a.adminSeparated()
@@ -417,6 +436,30 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response["revoked"] = revoked
+	case "admin/shell/ticket":
+		tok, err := a.issueShellTicket(sessionKey, s, now)
+		if err != nil {
+			fail(w, 403, "Forbidden")
+			return
+		}
+		response["ticket"] = tok
+		response["expiresInSec"] = int(shellTicketTTL.Seconds())
+		response["platform"] = runtime.GOOS + "/" + runtime.GOARCH
+		response["maxSessions"] = maxHostShells
+	case "admin/shell/ws":
+		cols, _ := strconv.Atoi(q.Get("cols"))
+		rows, _ := strconv.Atoi(q.Get("rows"))
+		a.serveShellWS(w, r, sessionKey, s, cols, rows)
+		return
+	case "admin/shells/terminate":
+		terminated := 0
+		if input.Op == "all" {
+			terminated = a.killAllShellsLocked("terminated by admin")
+		} else {
+			terminated = a.killShellLocked(input.ShellID, "terminated by admin")
+		}
+		_ = a.audit(s, "host-shell-terminate", terminated > 0)
+		response["terminated"] = terminated
 	case "admin/audit":
 		limit := 50
 		if q.Has("limit") {
@@ -440,12 +483,12 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				fail(w, 403, "Forbidden")
 				return
 			}
-			if err := a.saveUserConfig(input.Port, input.Base, input.SystemTerminal, input.MCPEnabled, input.MCPReview, input.NoBrowser, input.MCPScopes); err != nil {
+			if err := a.saveUserConfig(input.Port, input.Base, input.SystemTerminal, input.HostShell, input.MCPEnabled, input.MCPReview, input.NoBrowser, input.MCPScopes); err != nil {
 				fail(w, 400, err.Error())
 				return
 			}
 			response["saved"] = true
-			response["restartRequired"] = true
+			response["restartRequired"] = input.Port != nil || input.Base != "" || input.SystemTerminal != nil || input.MCPEnabled != nil || input.MCPReview != nil || input.NoBrowser != nil || input.MCPScopes != nil
 		}
 		response["config"] = a.publicConfig(canEdit)
 	case "system-terminal":
@@ -730,6 +773,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response["code"] = a.Pair
 	case "logout":
 		delete(a.Sessions, sessionKey)
+		a.killSessionShellsLocked(sessionKey, "logged out")
 	case "revoke":
 		a.Pair = ""
 		for k, v := range a.Sessions {

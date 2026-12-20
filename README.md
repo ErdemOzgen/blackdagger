@@ -36,7 +36,7 @@ make blackdagger
 
 - **Creates your workspace and config**: Initializes `~/.blackdagger/workspace` with a clean, editable `blackdagger.yaml`.
 - **Generates role-separated keys**: Creates three distinct owner-only (`0600`) high-entropy keys under `secrets/` (`operator.key`, `admin.key`, `mcp.key`).
-- **Turns on every module cleanly**: Enables read-only GoTTY **System Terminal** with dedicated administrator governance and authenticated **HTTP MCP** with all 17 scoped tools (`evidence,inventory,docs` + human-reviewed proposals).
+- **Turns on every module cleanly**: Enables **System Terminal** (admin-only interactive **Host Shell** via native PTY/ConPTY + read-only GoTTY telemetry + session/audit administration) and authenticated **HTTP MCP** with all 17 scoped tools (`evidence,inventory,docs` + human-reviewed proposals).
 - **Writes ready-to-use AI client configs**: Generates `clients/claude-mcp.json`, `clients/generic-mcp.json`, `clients/codex-setup.sh`, and `clients/codex-setup.ps1` using `${BD_MCP_TOKEN}` (raw secrets are never written into JSON).
 - **Picks a free local port & signs you in**: Automatically finds an open loopback port (`8080`–`8090`), prints a single-use 2-minute bootstrap URL, and lands your browser straight into **Alpha / Admin** without a password prompt while keeping every unauthenticated request locked behind `401`.
 
@@ -73,10 +73,10 @@ See the [Unified CLI & Configuration Reference](docs/source/components/commands.
 - **Scalable history & masked-first search**: Cursor-paginate past 100+ runs with state filters and search across all log pages safely—every line is masked *before* matching so redacted secrets can never be probed.
 - **Multi-page Project Wiki**: Author both workflow-linked runbooks and folder-grouped project runbooks (e.g., `operations/incident`) with up to **50 retained revisions**.
 
-### Dedicated Administrator Role & System Terminal
-- **Strict role separation**: Isolates dedicated administrators (`admin`, 30-minute max / 5-minute idle session policy without passive SSE extension) from day-to-day operators (`maintainer`).
-- **Live telemetry & session governance**: Stay inside BlackDagger with zero external page redirects. View read-only GoTTY runtime metrics alongside the **Administration** tab: explicit permission chips, active sessions with opaque handles (`S-...`), remote revocation (**Terminate**, **Revoke other sessions**, **End my session**), sanitized audit trails, and one-click jumps to masked run output.
-- **Explicit security boundary**: Unrestricted interactive host OS shell / PTY execution remains **intentionally disabled by policy**; architectural prerequisites for any future host-administration broker are documented in [System Terminal](docs/source/components/system-terminal.rst).
+### Dedicated Administrator Role, Interactive Host Shell & System Terminal
+- **Admin-only interactive Web Shell (PTY / ConPTY)**: Run a real interactive terminal for the local host (`zsh`/`bash`/`sh` on macOS/Linux; ConPTY `powershell.exe`/`cmd.exe` on Windows 11 x64) right inside **System Terminal** with a built-in zero-CDN ANSI/256-color/TrueColor emulator, alternate buffer (`vim`, `top`, `less`), resize sync, and copy/paste. Auto-enabled in `blackdagger start-all` and toggleable live in **Connections → Workspace configuration** (or via `--no-host-shell` / `--host-shell`).
+- **Hardened security boundaries**: Strictly limited to dedicated `admin` sessions (30m max / 5m idle; operators, viewers, Web Kit, and MCP are always refused), protected by strict same-origin + single-use 30-second WebSocket tickets (CSWSH prevention), capped at 4 concurrent shells, cleaned up immediately via process-group `SIGKILL` on close/revoke/shutdown, audited in `audit.jsonl`, and unconditionally disabled in `-container` mode.
+- **Live telemetry & session governance**: Switch seamlessly between **Host Shell**, read-only GoTTY **Telemetry**, and **Administration** (active host shells and browser sessions with one-click **Terminate**, explicit permissions, sanitized audit trail, and direct jumps to masked run output) without leaving BlackDagger. See [System Terminal](docs/source/components/system-terminal.rst).
 
 ### Scoped MCP for OpenAI Codex, Claude Code & Any MCP Client
 - **Standards-compliant interoperability**: Verified offline with real OpenAI Codex CLI, Claude Code CLI, and generic MCP clients across protocol versions `2024-11-05` through `2025-11-25`, complete with tool titles, behavioral annotations, and copyable **Generic MCP (JSON)** snippets.
@@ -104,7 +104,7 @@ Continue with the [Quick Start Walkthrough](docs/source/quickstart.rst), [Run In
 | --- | --- | --- |
 | [Terminal](docs/source/components/commands.rst) | Maintainer or Admin | 17 workflow commands (`ls`, `use ID`, `steps`, `start`, `logs`, `wiki`, and more) inside the browser. |
 | [Diagnostics](docs/source/components/commands.rst#run-diagnostics) | Maintainer or Admin (on a run) | 6 fixed inspection controls: Help, Version, Health, Status, Summary, and Clear. |
-| [System Terminal](docs/source/components/system-terminal.rst) | Dedicated Admin (auto-enabled in `start-all`) | Embedded read-only GoTTY telemetry, session revocation, sanitized audit log, and masked-output jump. No host OS shell. |
+| [System Terminal](docs/source/components/system-terminal.rst) | Dedicated Admin (auto-enabled in `start-all`) | Admin-only interactive **Host Shell** (PTY/ConPTY, live toggle in Connections), read-only GoTTY telemetry, session/shell termination, sanitized audit log, and masked-output jump. |
 
 ---
 

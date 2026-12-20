@@ -1,4 +1,5 @@
 import { element, icon } from './workspace.js'
+import { mountHostShell } from './shell-terminal.js'
 
 const button = (label, action, cls = '') => {
   const node = element('button', cls, label)
@@ -85,13 +86,19 @@ function openTerminal(view, close, endpoint, options = {}) {
   const heading = element('div', 'gt-heading')
   const back = button('Close', close)
   back.prepend(icon('close'))
-  const roleTag =
-    options.role === 'admin'
+  const hostShellOn = Boolean(
+    options.getHostShell ? options.getHostShell() : options.hostShell,
+  )
+  const roleTag = hostShellOn
+    ? options.role === 'admin'
+      ? 'Host Shell  /  Admin'
+      : 'Host Shell  /  Operator'
+    : options.role === 'admin'
       ? 'GoTTY  /  Read only  ·  Admin'
       : options.canAdmin
         ? 'GoTTY  /  Read only  ·  Operator'
         : 'GoTTY  /  Read only'
-  const label = element('span', 'gt-label', roleTag)
+  const label = element('span', 'gt-label' + (hostShellOn ? ' gt-label-shell' : ''), roleTag)
   heading.append(element('h1', '', 'System Terminal'), label, back)
   const box = element('div', 'gt-box')
   const stats = element('div', 'gt-stats')
@@ -110,6 +117,8 @@ function openTerminal(view, close, endpoint, options = {}) {
   output.tabIndex = 0
   output.setAttribute('role', 'region')
   output.setAttribute('aria-label', 'GoTTY output')
+  const shellPane = element('div', 'gt-shell')
+  shellPane.hidden = !hostShellOn
   const adminPane = element('div', 'gt-admin')
   adminPane.hidden = true
   adminPane.setAttribute('role', 'region')
@@ -143,12 +152,14 @@ function openTerminal(view, close, endpoint, options = {}) {
     follow,
   )
   bar.append(filters, pause, clear)
-  box.append(stats, bar, output, adminPane, footer)
+  box.append(stats, bar, shellPane, output, adminPane, footer)
   panel.append(heading, box)
   view.before(panel)
   let request,
     timeout,
-    filter = 'All output',
+    shellHandle,
+    filter = hostShellOn ? 'Host Shell' : 'All output',
+    shellActive = hostShellOn,
     adminActive = false
   const updateCount = () => {
     const count = output.querySelectorAll('div:not([hidden])').length
@@ -196,7 +207,9 @@ function openTerminal(view, close, endpoint, options = {}) {
         element(
           'p',
           'muted',
-          'Interactive host OS shell execution is disabled by security policy. This interface provides read-only process telemetry, session isolation, audit visibility and direct navigation to masked run output.',
+          sessData.hostShellEnabled
+            ? 'Interactive host shell is active for dedicated administrators (same-origin single-use ticket, max 4 concurrent shells, process-group SIGKILL cleanup, full audit logging). Disable anytime in Connections → Workspace configuration.'
+            : 'Interactive host OS shell execution is disabled by security policy. This interface provides read-only process telemetry, session isolation, audit visibility and direct navigation to masked run output.',
         ),
         element(
           'div',
@@ -249,6 +262,39 @@ function openTerminal(view, close, endpoint, options = {}) {
       if (!sessData.sessions?.length)
         sessList.append(element('p', 'muted', 'No active sessions.'))
       sessionsCard.append(sessHead, sessList)
+
+      const shells = sessData.shells || []
+      let shellsCard = null
+      if (sessData.hostShellEnabled || shells.length) {
+        shellsCard = element('div', 'gt-admin-card')
+        const shHead = element('div', 'row spread')
+        const killAllBtn = button('Terminate all shells', async () => {
+          await adminApi('admin/shells/terminate', { op: 'all' })
+          await renderAdmin()
+        })
+        killAllBtn.disabled = !shells.length
+        shHead.append(
+          element('h2', '', 'Active host shells (' + shells.length + ')'),
+          killAllBtn,
+        )
+        const shList = element('div', 'gt-admin-table')
+        for (const sh of shells) {
+          const line = element('div', 'gt-admin-row')
+          line.append(
+            element('code', '', sh.id),
+            element('span', '', `${sh.subject} · ${sh.shell} · ${sh.cols}×${sh.rows}`),
+            element('span', 'muted', 'Started ' + (sh.startedAt || '').slice(11, 19) + ' UTC'),
+            button('Terminate', async () => {
+              await adminApi('admin/shells/terminate', { shellId: sh.id })
+              await renderAdmin()
+            }),
+          )
+          shList.append(line)
+        }
+        if (!shells.length)
+          shList.append(element('p', 'muted', 'No interactive host shells currently running.'))
+        shellsCard.append(shHead, shList)
+      }
 
       const runsCard = element('div', 'gt-admin-card')
       runsCard.append(element('h2', '', 'Inspect masked run output'))
@@ -307,7 +353,13 @@ function openTerminal(view, close, endpoint, options = {}) {
         auditList.append(element('p', 'muted', 'No audit events recorded yet.'))
       auditCard.append(auditList)
 
-      adminPane.replaceChildren(posture, sessionsCard, runsCard, auditCard)
+      adminPane.replaceChildren(
+        posture,
+        ...(shellsCard ? [shellsCard] : []),
+        sessionsCard,
+        runsCard,
+        auditCard,
+      )
     } catch {
       if (panel.isConnected)
         adminPane.replaceChildren(
@@ -320,15 +372,30 @@ function openTerminal(view, close, endpoint, options = {}) {
     }
   }
 
-  const tabNames = ['All output', 'Runtime', 'Workflows']
+  const tabNames = hostShellOn
+    ? ['Host Shell', 'All output', 'Runtime', 'Workflows']
+    : ['All output', 'Runtime', 'Workflows']
   if (options.canAdmin) tabNames.push('Administration')
+  const wfTabIdx = hostShellOn ? 3 : 2
+  const telemetryTabIdx = hostShellOn ? 1 : 0
   const tabs = tabNames.map((name) => {
     const tab = button(name, () => {
       filter = name
+      shellActive = name === 'Host Shell'
       adminActive = name === 'Administration'
       for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab))
-      output.hidden = adminActive
+      shellPane.hidden = !shellActive
+      output.hidden = shellActive || adminActive
       adminPane.hidden = !adminActive
+      pause.hidden = shellActive || adminActive
+      clear.hidden = shellActive || adminActive
+      footer.hidden = shellActive || adminActive
+      if (shellActive) {
+        if (!shellHandle) shellHandle = mountHostShell(shellPane, options)
+        shellHandle.resize()
+        shellHandle.focus()
+        return
+      }
       if (adminActive) {
         renderAdmin()
         return
@@ -342,7 +409,11 @@ function openTerminal(view, close, endpoint, options = {}) {
     filters.append(tab)
     return tab
   })
-  tabs[2].hidden = true
+  tabs[wfTabIdx].hidden = true
+  pause.hidden = shellActive
+  clear.hidden = shellActive
+  footer.hidden = shellActive
+  output.hidden = shellActive
   function write(time, source, message) {
     const row = element('div')
     row.hidden = filter !== 'All output' && filter !== source
@@ -376,7 +447,7 @@ function openTerminal(view, close, endpoint, options = {}) {
       clear.click()
       for (const v of values) v.textContent = '—'
       write('—', 'Runtime', 'Stream closed. Check access and reconnect.')
-      tabs[0].click()
+      if (!shellActive) tabs[telemetryTabIdx].click()
     }
     state(name)
   }
@@ -420,7 +491,7 @@ function openTerminal(view, close, endpoint, options = {}) {
         'Runtime',
         `heap ${heap}    goroutines ${Goroutines}    GC cycles ${Collections}`,
       )
-      tabs[2].hidden = !w
+      tabs[wfTabIdx].hidden = !w
       if (w) {
         const counts = [
           'Running',
@@ -452,10 +523,19 @@ function openTerminal(view, close, endpoint, options = {}) {
   }
   updateCount()
   connect()
-  output.focus({ preventScroll: true })
-  return () => {
-    stop('Closed')
-    panel.remove()
+  if (hostShellOn) {
+    shellHandle = mountHostShell(shellPane, options)
+  } else {
+    output.focus({ preventScroll: true })
+  }
+  return {
+    isShellFocused: () => Boolean(shellActive && shellHandle?.isFocused()),
+    close: () => {
+      shellHandle?.dispose()
+      shellHandle = undefined
+      stop('Closed')
+      panel.remove()
+    },
   }
 }
 
@@ -466,7 +546,7 @@ export function addSystemTerminal(after, endpoint, options = {}) {
   const view = root.querySelector('#view')
   const toggle = root.querySelector('.menu-toggle')
   const trigger = button('', () => {
-    if (dispose) close()
+    if (handle) close()
     else open()
   })
   trigger.className = 'system-terminal'
@@ -479,11 +559,11 @@ export function addSystemTerminal(after, endpoint, options = {}) {
     .setAttribute('d', 'M2 4h20v13H2z M8 21h8 M12 17v4 M5 11h3l2-4 3 7 2-4h4')
   trigger.append(monitor, element('span', '', trigger.title))
   after.after(trigger)
-  let dispose, top
+  let handle, top
   function close() {
-    if (!dispose) return
-    dispose()
-    dispose = undefined
+    if (!handle) return
+    handle.close()
+    handle = undefined
     trigger.setAttribute('aria-expanded', 'false')
     root.classList.remove('gt-open')
     window.scrollTo(0, top)
@@ -499,7 +579,7 @@ export function addSystemTerminal(after, endpoint, options = {}) {
       toggle.click()
     root.classList.add('gt-open')
     trigger.setAttribute('aria-expanded', 'true')
-    dispose = openTerminal(view, close, endpoint, options)
+    handle = openTerminal(view, close, endpoint, options)
     window.scrollTo(0, 0)
   }
   const events = new AbortController()
@@ -516,7 +596,8 @@ export function addSystemTerminal(after, endpoint, options = {}) {
   document.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape' && dispose) {
+      if (e.key === 'Escape' && handle) {
+        if (handle.isShellFocused()) return
         e.stopPropagation()
         close()
       }

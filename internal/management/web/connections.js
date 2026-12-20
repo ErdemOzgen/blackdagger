@@ -345,9 +345,16 @@ export async function connections(root, ctx, current) {
       baseInput.disabled = !cfg.canEdit
       const scopes = new Set(cfg.mcpScopes || [])
       const sysToggle = toggle(
-        'System Terminal (read-only GoTTY & admin controls)',
+        'System Terminal (GoTTY telemetry & admin controls)',
         cfg.systemTerminal,
       )
+      const shellToggle = toggle(
+        cfg.container
+          ? 'Interactive host shell (unavailable in scratch container)'
+          : 'Interactive host shell (Admin-only PTY/ConPTY)',
+        cfg.hostShell,
+      )
+      if (cfg.container) shellToggle.input.disabled = true
       const mcpToggle = toggle('HTTP MCP endpoint', cfg.mcpEnabled)
       const revToggle = toggle('Human-reviewed MCP proposals', cfg.mcpReview)
       const evToggle = toggle('MCP scope: evidence', scopes.has('evidence'))
@@ -363,6 +370,7 @@ export async function connections(root, ctx, current) {
       const checks = group(
         'cfg-checks',
         sysToggle.wrap,
+        shellToggle.wrap,
         mcpToggle.wrap,
         revToggle.wrap,
         evToggle.wrap,
@@ -388,15 +396,21 @@ export async function connections(root, ctx, current) {
               port: p,
               base: baseInput.value.trim() || '/',
               systemTerminal: sysToggle.input.checked,
+              hostShell: shellToggle.input.checked,
               mcpEnabled: mcpToggle.input.checked,
               mcpReview: revToggle.input.checked,
               mcpScopes: chosenScopes,
             })
             if (current() && res?.saved) {
+              if (ctx.setHostShell && res.config?.active) {
+                ctx.setHostShell(Boolean(res.config.active.hostShell))
+              }
               cfgStatus.textContent =
                 'Saved to ' +
                 cfg.configFile +
-                ' · restart BlackDagger to apply.'
+                (res.restartRequired
+                  ? ' · host shell applied live; restart BlackDagger for port/MCP changes.'
+                  : ' · applied live.')
             }
           },
           'primary',

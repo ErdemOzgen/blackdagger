@@ -27,7 +27,7 @@ Choose a panel
      - Read health or a masked summary with six fixed controls.
    * - **System Terminal**
      - Dedicated Admin (automatic in ``start-all``) or authenticated operator when enabled
-     - Follow read-only GoTTY process metrics, inspect permissions, revoke active browser sessions, and review sanitized audit logs.
+     - Run an admin-gated interactive **Host Shell** (PTY/ConPTY), follow read-only GoTTY process metrics, revoke sessions/shells, and review sanitized audit logs.
 
 A Blackcart container uses the same unified binary and controls. Its runtime
 measurements describe the application process inside the container. OS
@@ -117,6 +117,7 @@ directly in the browser under **Connections → Workspace configuration**:
    open_browser: true
    viewer: false
    system_terminal: true
+   host_shell: true
    admin_user: admin
    access_file: /path/to/workspace/secrets/operator.key
    admin_access_file: /path/to/workspace/secrets/admin.key
@@ -132,7 +133,7 @@ directly in the browser under **Connections → Workspace configuration**:
 Supported ``BLACKDAGGER_*`` environment overrides include ``BLACKDAGGER_DATA``,
 ``BLACKDAGGER_CONFIG``, ``BLACKDAGGER_PORT``, ``BLACKDAGGER_BASE``,
 ``BLACKDAGGER_NO_BROWSER``, ``BLACKDAGGER_VIEWER``, ``BLACKDAGGER_GOTTY_ENABLED``,
-``BLACKDAGGER_ACCESS_FILE``, ``BLACKDAGGER_ADMIN_ACCESS_FILE``,
+``BLACKDAGGER_HOST_SHELL``, ``BLACKDAGGER_ACCESS_FILE``, ``BLACKDAGGER_ADMIN_ACCESS_FILE``,
 ``BLACKDAGGER_ADMIN_USER``, ``BLACKDAGGER_MCP_ENABLED``,
 ``BLACKDAGGER_MCP_KEY_FILE``, ``BLACKDAGGER_MCP_REVIEW``, and
 ``BLACKDAGGER_MCP_SCOPES``.
@@ -176,6 +177,11 @@ Server options
      - Comma-separated opt-in read scopes: ``evidence``, ``inventory``, ``docs``.
    * - ``-mcp-review``
      - Enable human-reviewed MCP proposals and apply tools.
+   * - ``-host-shell`` / ``-no-host-shell``
+     - Explicitly enable the admin-only interactive Host Shell (PTY/ConPTY) in
+       standard mode, or disable it in ``start-all`` mode (also toggleable live
+       under **Connections → Workspace configuration**). Always disabled in
+       ``-container`` and ``-viewer`` modes.
    * - ``-no-mcp`` / ``-no-system-terminal`` / ``-no-review``
      - Opt out of individual modules during ``start-all`` while keeping the
        rest of zero-config startup intact.

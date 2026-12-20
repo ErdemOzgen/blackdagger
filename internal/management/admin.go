@@ -34,7 +34,7 @@ func permissionsFor(role string, adminSeparated bool) []string {
 	case "admin":
 		return []string{
 			"summary", "manage", "masked", "evidence",
-			"console", "system-terminal", "admin.sessions", "admin.audit",
+			"console", "system-terminal", "host-shell", "admin.sessions", "admin.audit",
 		}
 	case "maintainer":
 		if adminSeparated {
@@ -42,7 +42,7 @@ func permissionsFor(role string, adminSeparated bool) []string {
 		}
 		return []string{
 			"summary", "manage", "masked", "evidence",
-			"console", "system-terminal", "admin.sessions", "admin.audit",
+			"console", "system-terminal", "host-shell", "admin.sessions", "admin.audit",
 		}
 	case "viewer", "extension", "mcp":
 		return []string{"summary"}
@@ -57,7 +57,7 @@ func roleCeiling(role, action string, adminSeparated bool) bool {
 		return action == "summary"
 	case "admin":
 		switch action {
-		case "summary", "manage", "masked", "evidence", "console", "system-terminal", "admin.sessions", "admin.audit":
+		case "summary", "manage", "masked", "evidence", "console", "system-terminal", "host-shell", "admin.sessions", "admin.audit":
 			return true
 		}
 		return false
@@ -65,7 +65,7 @@ func roleCeiling(role, action string, adminSeparated bool) bool {
 		switch action {
 		case "summary", "manage", "masked", "evidence", "console":
 			return true
-		case "system-terminal", "admin.sessions", "admin.audit":
+		case "system-terminal", "host-shell", "admin.sessions", "admin.audit":
 			return !adminSeparated
 		}
 		return false
@@ -228,9 +228,10 @@ func (a *App) adminSessions(ws *Workspace, currentKey string, now time.Time) obj
 	}
 	return object{
 		"sessions":            rows,
+		"shells":              a.listShells(),
 		"adminSeparated":      a.adminSeparated(),
 		"systemTerminal":      a.SystemTerminal,
-		"hostShellEnabled":    false,
+		"hostShellEnabled":    a.hostShellEnabled(),
 		"maxAdminLifetimeSec": int(adminMaxLifetime.Seconds()),
 		"idleTimeoutSec":      int(adminIdleTimeout.Seconds()),
 		"recentRuns":          recent,
@@ -244,12 +245,14 @@ func (a *App) adminRevoke(currentKey, targetID, op string) (int, bool) {
 			return 0, false
 		}
 		delete(a.Sessions, currentKey)
+		a.killSessionShellsLocked(currentKey, "session ended")
 		return 1, true
 	case "revoke-others":
 		n := 0
 		for k, s := range a.Sessions {
 			if k != currentKey && s.Project == a.Project {
 				delete(a.Sessions, k)
+				a.killSessionShellsLocked(k, "session revoked by admin")
 				n++
 			}
 		}
@@ -262,6 +265,7 @@ func (a *App) adminRevoke(currentKey, targetID, op string) (int, bool) {
 		for k, s := range a.Sessions {
 			if s.Project == a.Project && s.ID == targetID {
 				delete(a.Sessions, k)
+				a.killSessionShellsLocked(k, "session revoked by admin")
 				return 1, true
 			}
 		}
@@ -391,6 +395,13 @@ func (a *App) publicConfig(canEdit bool) object {
 	if exists && diskCfg.SystemTerminal != nil {
 		sysTerm = *diskCfg.SystemTerminal
 	}
+	hostShell := a.HostShell
+	if exists && diskCfg.HostShell != nil {
+		hostShell = *diskCfg.HostShell
+	}
+	if a.Container {
+		hostShell = false
+	}
 	mcpEnabled := a.MCPKey != ""
 	if exists && diskCfg.MCP.Enabled != nil {
 		mcpEnabled = *diskCfg.MCP.Enabled
@@ -434,6 +445,8 @@ func (a *App) publicConfig(canEdit bool) object {
 		"base":            base,
 		"noBrowser":       noBrowser,
 		"systemTerminal":  sysTerm,
+		"hostShell":       hostShell,
+		"container":       a.Container,
 		"adminSeparated":  a.adminSeparated(),
 		"adminUser":       a.adminName(),
 		"mcpEnabled":      mcpEnabled,
@@ -441,6 +454,8 @@ func (a *App) publicConfig(canEdit bool) object {
 		"mcpScopes":       scopes,
 		"active": object{
 			"systemTerminal": a.SystemTerminal,
+			"hostShell":      a.hostShellEnabled(),
+			"activeShells":   len(a.shells),
 			"mcpEnabled":     a.MCPKey != "",
 			"mcpReview":      a.MCPReview,
 			"mcpTools":       len(a.httpToolNames()),
@@ -449,7 +464,7 @@ func (a *App) publicConfig(canEdit bool) object {
 	}
 }
 
-func (a *App) saveUserConfig(port *int, base string, sysTerm, mcpEnabled, mcpReview, noBrowser *bool, scopes []string) error {
+func (a *App) saveUserConfig(port *int, base string, sysTerm, hostShell, mcpEnabled, mcpReview, noBrowser *bool, scopes []string) error {
 	cfgPath := a.configFilePath()
 	cfg, exists, err := LoadConfigFile(cfgPath)
 	if err != nil {
@@ -466,6 +481,10 @@ func (a *App) saveUserConfig(port *int, base string, sysTerm, mcpEnabled, mcpRev
 	}
 	if sysTerm != nil {
 		cfg.SystemTerminal = boolPtr(*sysTerm)
+	}
+	if hostShell != nil {
+		enabled := *hostShell && !a.Container
+		cfg.HostShell = boolPtr(enabled)
 	}
 	if mcpEnabled != nil {
 		cfg.MCP.Enabled = boolPtr(*mcpEnabled)
@@ -486,5 +505,14 @@ func (a *App) saveUserConfig(port *int, base string, sysTerm, mcpEnabled, mcpRev
 		}
 		cfg.MCP.Scopes = parsed
 	}
-	return SaveConfigFile(cfgPath, cfg)
+	if err := SaveConfigFile(cfgPath, cfg); err != nil {
+		return err
+	}
+	if hostShell != nil && !a.Container {
+		a.HostShell = *hostShell
+		if !a.HostShell {
+			a.killAllShellsLocked("host shell disabled by admin")
+		}
+	}
+	return nil
 }
