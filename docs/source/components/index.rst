@@ -1,18 +1,23 @@
-Components
-======================================
-.. raw:: html
+Workspace guide
+===============
 
-
-These are the components of the Blackdagger: Cyber Workflow Automation Framework. Most details about the components can be found in their respective documentation pages and repositories.
-
+Start with :doc:`management` for the browser or :doc:`commands` for the CLI
+and workflow terminal. Pick an optional integration only when you need it.
 
 .. toctree::
    :maxdepth: 1
 
-   blackcart
+   management
    blackdagger-yamls
-   github-infra
+   workflow-collections
+   commands
+   system-terminal
+   api
+   storage
+   mcp
    web-kit
-
-
-
+   blackcart
+   github-infra
+   review
+   verification
+   build-matrix

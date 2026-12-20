@@ -6,10 +6,10 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = 'Blackdagger'
-copyright = '2024, Blackdagger Developers'
-author = 'Blackdagger Developers'
-release = '1.03'
+project = 'BlackDagger'
+copyright = '2024–2026, BlackDagger Developers'
+author = 'BlackDagger Developers'
+release = '3.0.0-local'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -17,7 +17,7 @@ release = '1.03'
 extensions = []
 
 templates_path = ['_templates']
-exclude_patterns = []
+exclude_patterns = ['_static/*.rst']
 
 
 # -- Options for HTML output -------------------------------------------------
@@ -25,18 +25,20 @@ exclude_patterns = []
 
 
 html_theme = 'sphinx_rtd_theme'
-html_static_path = ['_static']
-html_css_files = ['css/custom.css']
+# Copy only the guide styles, table labels and the product logo. Historical
+# interface captures in _static are not part of the current guide.
+html_static_path = ['_static/css', '_static/js']
+html_js_files = ['guide.js']
+# Local file URLs cannot fetch result snippets across documents.
+html_show_search_summary = False
+html_css_files = ['custom.css']
 html_logo = '_static/logo.png'
 html_theme_options = {
     'style_external_links': True,
     'style_nav_header_background': '#333333',  # Header background
 }
 
-# -- Options for Localization ------------------------------------------------
-locale_dirs = ['locale/']  
-gettext_compact = False  
-
-
-# layout
-templates_path = ['_templates']
+language = 'en'
+html_title = f"BlackDagger {release}"
+html_show_sourcelink = False
+html_copy_source = False

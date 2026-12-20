@@ -1,0 +1,5 @@
+# Same-origin GoTTY output for authenticated maintainers. No new listener.
+services:
+  management:
+    environment:
+      BLACKDAGGER_GOTTY_ENABLED: "true"

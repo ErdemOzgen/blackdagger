@@ -107,25 +107,25 @@ function Graph({
     }
 
     dat.push(
-      'linkStyle default stroke:#999,stroke-width:3px,fill:none,color:#333, '
+      'linkStyle default stroke:#999,stroke-width:3px,fill:none,color:#ddd, '
     );
     dat.push(
-      'classDef none color:#333,fill:white,stroke:lightblue,stroke-width:3px'
+      'classDef none color:#fffefe,fill:#252525,stroke:#aaa,stroke-width:3px'
     );
     dat.push(
-      'classDef running color:#333,fill:white,stroke:#2563eb,stroke-width:3px'
+      'classDef running color:#fffefe,fill:#252525,stroke:#2563eb,stroke-width:3px'
     );
     dat.push(
-      'classDef error color:#333,fill:white,stroke:red,stroke-width:3px'
+      'classDef error color:#fffefe,fill:#252525,stroke:red,stroke-width:3px'
     );
     dat.push(
-      'classDef cancel color:#333,fill:white,stroke:pink,stroke-width:3px'
+      'classDef cancel color:#fffefe,fill:#252525,stroke:pink,stroke-width:3px'
     );
     dat.push(
-      'classDef done color:#333,fill:white,stroke:lime,stroke-width:5px'
+      'classDef done color:#fffefe,fill:#252525,stroke:#16a34a,stroke-width:3px'
     );
     dat.push(
-      'classDef skipped color:#333,fill:white,stroke:gray,stroke-width:3px'
+      'classDef skipped color:#fffefe,fill:#252525,stroke:gray,stroke-width:3px'
     );
     return dat.join('\n');
   }, [steps, onClickNode, flowchart]);

@@ -245,13 +245,14 @@ func TestCompactFile(t *testing.T) {
 
 	db2 := New(te.JSONDB.location, true)
 	require.NoError(t, db2.Compact(s.File))
-	require.False(t, util.FileExists(s.File))
+	require.True(t, util.FileExists(s.File))
 
 	compactedStatusFiles := db2.ReadStatusRecent(d.Location, 1)
 	require.NotEmpty(t, compactedStatusFiles)
 	s2 := compactedStatusFiles[0]
 
-	require.Regexp(t, `test_compact_file.*_c.dat`, s2.File)
+	require.Equal(t, s.File, s2.File)
+	require.Len(t, db2.ReadStatusRecent(d.Location, 10), 1)
 	require.Equal(t, s.Status, s2.Status)
 
 	require.Error(t, db2.Compact("Invalid_file_name.dat"))
@@ -504,4 +505,10 @@ func TestJSONDBUpdate(t *testing.T) {
 	require.Equal(t, updatedStatus.RequestID, statusFiles[0].Status.RequestID)
 	require.Equal(t, updatedStatus.Status, statusFiles[0].Status.Status)
 	require.Equal(t, updatedStatus.PID, statusFiles[0].Status.PID)
+}
+
+func TestK03SubsecondOrder(t *testing.T) {
+	files := []string{"test.20220101.10:00:00.100.z.dat", "test.20220101.10:00:00.300.a.dat", "test.20220101.10:00:00.300.b.dat"}
+	want := []string{files[2], files[1], files[0]}
+	require.Equal(t, want, filterLatest(files, 3))
 }

@@ -1,0 +1,31 @@
+name: nightly-etl
+actions:
+  notify.local:
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string}
+    template:
+      action: log.write
+      with: {message: 'Report {{ .input.text }}'}
+steps:
+  - name: orders
+    action: jq.filter
+    with: {expression: '.items | length', json: '{"items":[12,15,17,22]}'}
+  - name: customers
+    action: jq.filter
+    with: {expression: '.items | unique | length', json: '{"items":[8,9,9]}'}
+  - name: validate
+    depends: [orders, customers]
+    action: notify.local
+    with: {text: checked}
+  - name: release
+    depends: [validate]
+    action: human.task
+    with: {message: Approve the reviewed report}
+  - name: publish
+    depends: [release]
+    action: artifact.write
+    with: {key: summary, value: 'Reviewed'}

@@ -13,8 +13,9 @@ export default function BorderedBox({
     <Box
       sx={{
         border: 1,
-        borderColor: '#212121',
-        backgroundColor: '#212121',
+        borderColor: 'divider',
+        borderRadius: '14px',
+        backgroundColor: 'background.paper',
         ...sx,
       }}
       {...props}

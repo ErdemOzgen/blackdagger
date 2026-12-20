@@ -1,23 +1,16 @@
-version: "3.9"
 services:
-  # blackdagger server
-  server:
-    image: "erdemozgen/blackdagger:latest"
+  management:
+    image: local/blackdagger:management
+    pull_policy: never
     build: .
-    environment:
-      - BLACKDAGGER_PORT=8080
-      - BLACKDAGGER_DAGS=/home/blackdagger/.config/blackdagger/dags
-      - TERM=xterm
-    restart: unless-stopped
-    ports:
-      - "8080:8080"
-      - "8090:8090"
-    volumes:
-      - blackdagger:/home/blackdagger/.config/blackdagger
-      - ./dags:/home/blackdagger/.local/share/blackdagger/dags
-      - ./history:/home/blackdagger/.local/share/blackdagger/history
-      - ./logs:/home/blackdagger/.local/share/blackdagger/logs
-      - ./suspend:/home/blackdagger/.local/share/blackdagger/suspend
-
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["workspace:/data"]
+    secrets: [access]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+secrets:
+  access:
+    file: ./access.local
 volumes:
-  blackdagger: {}
+  workspace: {}

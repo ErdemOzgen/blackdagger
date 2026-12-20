@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -55,19 +56,21 @@ func startAllCmd() *cobra.Command {
 				Pulldags(pullDagList)
 			}
 
-			go func() {
-				logger.Info("Scheduler initialization", "dags", cfg.DAGs)
+			ready := func(run context.Context) {
+				go func() {
+					logger.Info("Scheduler initialization", "dags", cfg.DAGs)
 
-				sc := scheduler.New(cfg, logger, cli)
-				if err := sc.Start(ctx); err != nil {
-					logger.Fatal("Scheduler initialization failed", "error", err, "dags", cfg.DAGs)
-				}
-			}()
+					sc := scheduler.New(cfg, logger, cli)
+					if err := sc.Start(run); err != nil {
+						logger.Fatal("Scheduler initialization failed", "error", err, "dags", cfg.DAGs)
+					}
+				}()
 
+			}
 			logger.Info("Server initialization", "host", cfg.Host, "port", cfg.Port)
 
 			server := frontend.New(cfg, logger, cli)
-			if err := server.Serve(ctx); err != nil {
+			if err := server.ServeReady(ctx, ready); err != nil {
 				logger.Fatal("Server initialization failed", "error", err)
 			}
 		},
@@ -81,6 +84,6 @@ func bindStartAllCommandFlags(cmd *cobra.Command) {
 	cmd.Flags().StringP(
 		"dags", "d", "", "location of DAG files (default is $HOME/.config/blackdagger/dags)",
 	)
-	cmd.Flags().StringP("host", "s", "", "server host (default is localhost)")
+	cmd.Flags().StringP("host", "s", "", "server host (default is 127.0.0.1, external hosts require authentication)")
 	cmd.Flags().StringP("port", "p", "", "server port (default is 8080)")
 }

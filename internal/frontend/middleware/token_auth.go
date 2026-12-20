@@ -20,7 +20,7 @@ func TokenAuth(
 			}
 
 			authHeader := strings.Split(r.Header.Get("Authorization"), " ")
-			if len(authHeader) < 2 {
+			if len(authHeader) != 2 || !strings.EqualFold(authHeader[0], "Bearer") {
 				tokenAuthFailed(w, realm)
 				return
 			}

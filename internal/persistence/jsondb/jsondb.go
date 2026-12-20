@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/ErdemOzgen/blackdagger/internal/atomicfile"
 	"io"
 	"log"
 	"os"
@@ -29,7 +30,7 @@ var (
 	errCreateNewDirectory = errors.New("failed to create new directory")
 	errDAGFileEmpty       = errors.New("dagFile is empty")
 
-	rTimestamp = regexp.MustCompile(`2\d{7}.\d{2}:\d{2}:\d{2}`)
+	rTimestamp = regexp.MustCompile(`2\d{7}\.\d{2}:\d{2}:\d{2}(?:\.\d{3})?`)
 )
 
 const (
@@ -64,15 +65,17 @@ func (s *JSONDB) Update(dagFile, requestID string, status *model.Status) error {
 	if err != nil {
 		return err
 	}
-	w := &writer{target: f.File}
-	if err := w.open(); err != nil {
+	return s.replace(f.File, status)
+}
+func (s *JSONDB) replace(path string, status *model.Status) error {
+	data, err := status.ToJSON()
+	if err != nil {
 		return err
 	}
-	defer func() {
-		s.cache.Invalidate(f.File)
-		_ = w.close()
-	}()
-	return w.write(status)
+	if err = atomicfile.Replace(path, append(data, '\n')); err == nil {
+		s.cache.Invalidate(path)
+	}
+	return err
 }
 
 func (s *JSONDB) Open(dagFile string, t time.Time, requestID string) error {
@@ -95,15 +98,13 @@ func (s *JSONDB) Close() error {
 	if s.writer == nil {
 		return nil
 	}
-	defer func() {
-		_ = s.writer.close()
-		s.writer = nil
-	}()
-	if err := s.Compact(s.writer.target); err != nil {
+	w := s.writer
+	s.writer = nil
+	defer s.cache.Invalidate(w.target)
+	if err := w.close(); err != nil {
 		return err
 	}
-	s.cache.Invalidate(s.writer.target)
-	return s.writer.close()
+	return s.Compact(w.target)
 }
 
 func (s *JSONDB) newWriter(dagFile string, t time.Time, requestID string) (*writer, string, error) {
@@ -205,22 +206,7 @@ func (s *JSONDB) Compact(original string) error {
 		return err
 	}
 
-	newFile := fmt.Sprintf("%s_c.dat", strings.TrimSuffix(filepath.Base(original), filepath.Ext(original)))
-	f := filepath.Join(filepath.Dir(original), newFile)
-	w := &writer{target: f}
-	if err := w.open(); err != nil {
-		return err
-	}
-	defer w.close()
-
-	if err := w.write(status); err != nil {
-		if removeErr := os.Remove(f); removeErr != nil {
-			log.Printf("failed to remove %s : %s", f, removeErr)
-		}
-		return err
-	}
-
-	return os.Remove(original)
+	return s.replace(original, status)
 }
 
 func (s *JSONDB) Rename(oldID, newID string) error {
@@ -357,7 +343,11 @@ func filterLatest(files []string, n int) []string {
 		return nil
 	}
 	sort.Slice(files, func(i, j int) bool {
-		return timestamp(files[i]) > timestamp(files[j])
+		a, b := timestamp(files[i]), timestamp(files[j])
+		if a == b {
+			return files[i] > files[j]
+		}
+		return a > b
 	})
 	if n > len(files) {
 		n = len(files)
@@ -366,7 +356,7 @@ func filterLatest(files []string, n int) []string {
 }
 
 func timestamp(file string) string {
-	return rTimestamp.FindString(file)
+	return rTimestamp.FindString(filepath.Base(file))
 }
 
 func readLineFrom(f *os.File, offset int64) ([]byte, error) {

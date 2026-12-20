@@ -27,3 +27,7 @@ coverage.*
 
 #VSCode files
 .vscode
+/access.local
+/blackdagger-linux
+/local-tags.json
+/internal/management/*.test.exe

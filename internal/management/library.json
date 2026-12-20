@@ -1,0 +1,263 @@
+[
+  {
+    "id": "daily-volume",
+    "title": "Daily volume",
+    "description": "Count batches and total their processed records.",
+    "sha256": "f065c37ceca6fa6f550c0e790bf40ceb231ef8d3a461856b88cf94a2d18af60c",
+    "category": "default",
+    "yaml": "name: daily-volume\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[18,28,12,16,24,32,28]}\n  - name: total\n    depends: [count]\n    executor: jq\n    command: '.items | add'\n    script: |\n      {\"items\":[18,28,12,16,24,32,28]}\n"
+  },
+  {
+    "id": "response-times",
+    "title": "Response times",
+    "description": "Inspect the fastest and slowest samples in milliseconds.",
+    "sha256": "b86b338b8356c91d0d1ce9ff37fdd929ab701492d204ccf055ba4247c330e0eb",
+    "category": "default",
+    "yaml": "name: response-times\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[84,98,105,73,112,91]}\n  - name: minimum\n    depends: [count]\n    executor: jq\n    command: '.items | min'\n    script: |\n      {\"items\":[84,98,105,73,112,91]}\n  - name: maximum\n    depends: [minimum]\n    executor: jq\n    command: '.items | max'\n    script: |\n      {\"items\":[84,98,105,73,112,91]}\n"
+  },
+  {
+    "id": "unique-visitors",
+    "title": "Unique visits",
+    "description": "Compare the number of visits with distinct sample IDs.",
+    "sha256": "e2a8461147a7cf05801b5c0961bcce74e603479b110a1e2d07cf07ac14400cb7",
+    "category": "default",
+    "yaml": "name: unique-visitors\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[4,5,7,5,6,7,9]}\n  - name: distinct\n    depends: [count]\n    executor: jq\n    command: '.items | unique | length'\n    script: |\n      {\"items\":[4,5,7,5,6,7,9]}\n"
+  },
+  {
+    "id": "config-validation",
+    "title": "Config validation",
+    "description": "Validate JSON fields, normalize configuration and write a local summary artifact.",
+    "sha256": "6583faa896e3ba60f66b030f574036a77c13499b71b61f04e62ceee6d24e857d",
+    "mode": "actions",
+    "category": "default",
+    "yaml": "name: config-validation\nsteps:\n  - name: pick_env\n    action: data.pick\n    with:\n      key: environment\n      json: '{\"environment\":\"staging\",\"replicas\":3,\"tls\":true}'\n  - name: normalize_config\n    action: data.convert\n    with:\n      json: '{\"environment\":\"staging\",\"replicas\":3,\"tls\":true}'\n  - name: render_summary\n    depends: [pick_env, normalize_config]\n    action: template.render\n    with:\n      text: 'Validated {{ .input.environment }} config (replicas={{ .input.replicas }}, tls={{ .input.tls }})'\n      json: '{\"environment\":\"staging\",\"replicas\":3,\"tls\":true}'\n  - name: save_report\n    depends: [render_summary]\n    action: artifact.write\n    with:\n      key: config_report\n      value: 'staging config validated'\n"
+  },
+  {
+    "id": "change-approval",
+    "title": "Change approval",
+    "description": "Prepare multi-branch checks, wait for human sign-off and record an approval artifact.",
+    "sha256": "220bd2e6fc1937727fe39ebcefd095f27e0498d2a63124c7e749ab929ca9f86b",
+    "mode": "actions",
+    "category": "default",
+    "yaml": "name: change-approval\nactions:\n  audit.note:\n    input_schema:\n      type: object\n      additionalProperties: false\n      required: [stage]\n      properties:\n        stage: {type: string}\n    template:\n      action: log.write\n      with: {message: 'Change stage {{ .input.stage }} verified'}\nsteps:\n  - name: count_targets\n    action: jq.filter\n    with: {expression: '.items | length', json: '{\"items\":[1,2,3,4]}'}\n  - name: record_plan\n    action: state.set\n    with: {key: release_plan, value: '4-services-staged'}\n  - name: preflight_log\n    depends: [count_targets, record_plan]\n    action: audit.note\n    with: {stage: preflight}\n  - name: operator_approval\n    depends: [preflight_log]\n    action: human.task\n    with: {message: 'Approve staged change plan for publication'}\n  - name: publish_approval\n    depends: [operator_approval]\n    action: artifact.write\n    with: {key: change_ticket, value: 'approved'}\n"
+  },
+  {
+    "id": "conditional-routing",
+    "title": "Conditional routing",
+    "description": "Pick a route flag, evaluate branch inputs, store state and render the selected path offline.",
+    "mode": "actions",
+    "sha256": "de597a38b8b1eb32fcc58e2cb25bf540c6bd503771ebc20d4c5f8085ea4c301d",
+    "category": "default",
+    "yaml": "name: conditional-routing\nsteps:\n  - name: pick_route\n    action: data.pick\n    with:\n      key: branch\n      json: '{\"branch\":\"primary\",\"targets\":[1,2,3]}'\n  - name: count_targets\n    depends: [pick_route]\n    action: jq.filter\n    with:\n      expression: \".items | length\"\n      json: '{\"items\":[1,2,3]}'\n  - name: record_branch\n    depends: [count_targets]\n    action: state.set\n    with:\n      key: active_branch\n      value: \"primary\"\n  - name: render_decision\n    depends: [record_branch]\n    action: template.render\n    with:\n      text: \"Selected {{ .input.branch }} route for {{ .input.count }} targets\"\n      json: '{\"branch\":\"primary\",\"count\":3}'\n  - name: emit_route\n    depends: [render_decision]\n    action: outputs.write\n    with:\n      value: \"route-primary-ready\"\n"
+  },
+  {
+    "id": "step-state-handoff",
+    "title": "Step state handoff",
+    "description": "Pass structured values between workflow steps using scoped workspace state and clean up afterwards.",
+    "mode": "actions",
+    "sha256": "d105b03c089b554de480ceaca5a374001c6d7e3e979458010cff5551d10cdcf8",
+    "category": "default",
+    "yaml": "name: step-state-handoff\nsteps:\n  - name: produce_value\n    action: state.set\n    with:\n      key: greeting_token\n      value: \"hello\"\n  - name: read_value\n    depends: [produce_value]\n    action: state.get\n    with:\n      key: greeting_token\n  - name: format_message\n    depends: [read_value]\n    action: template.render\n    with:\n      text: \"{{ .input.greeting }} {{ .input.target }}\"\n      json: '{\"greeting\":\"hello\",\"target\":\"world\"}'\n  - name: log_handoff\n    depends: [format_message]\n    action: log.write\n    with:\n      message: \"Step handoff completed: hello world\"\n  - name: cleanup_state\n    depends: [log_handoff]\n    action: state.delete\n    with:\n      key: greeting_token\n"
+  },
+  {
+    "id": "scoped-artifact-write",
+    "title": "Scoped artifact write",
+    "description": "Write a local workflow artifact safely inside the workspace, list artifacts and verify round-trip readback.",
+    "mode": "actions",
+    "sha256": "b338bd688210db4ddbd5cff80eb09cd4f73b0cf71a2ba85a1eb2392396456323",
+    "category": "default",
+    "yaml": "name: scoped-artifact-write\nsteps:\n  - name: write_note\n    action: artifact.write\n    with:\n      key: hello_note\n      value: \"hello from blackdagger v3\"\n  - name: list_notes\n    depends: [write_note]\n    action: artifact.list\n  - name: read_note\n    depends: [list_notes]\n    action: artifact.read\n    with:\n      key: hello_note\n  - name: finish_note\n    depends: [read_note]\n    action: outputs.write\n    with:\n      value: \"artifact-hello-verified\"\n"
+  },
+  {
+    "id": "json-pipeline-transform",
+    "title": "JSON pipeline transform",
+    "description": "Aggregate numeric items, pick fields, normalize JSON payloads and render a structured summary.",
+    "mode": "actions",
+    "sha256": "74991f7546868520f977ed3ac783ddb252c7165bd3a7637c8a82555d238a1a7e",
+    "category": "default",
+    "yaml": "name: json-pipeline-transform\nsteps:\n  - name: sum_metrics\n    action: jq.filter\n    with:\n      expression: \".items | add\"\n      json: '{\"items\":[12,18,25,15]}'\n  - name: pick_service\n    action: data.pick\n    with:\n      key: service\n      json: '{\"service\":\"edge-gateway\",\"total\":70,\"healthy\":true}'\n  - name: normalize_payload\n    depends: [sum_metrics, pick_service]\n    action: data.convert\n    with:\n      json: '{\"service\":\"edge-gateway\",\"total\":70,\"healthy\":true}'\n  - name: render_brief\n    depends: [normalize_payload]\n    action: template.render\n    with:\n      text: \"Service {{ .input.service }} processed {{ .input.total }} units (healthy={{ .input.healthy }})\"\n      json: '{\"service\":\"edge-gateway\",\"total\":70,\"healthy\":true}'\n"
+  },
+  {
+    "id": "multi-stage-pipeline",
+    "title": "Multi-stage pipeline",
+    "description": "Demonstrate fan-out, fan-in checkpoints, a custom typed wrapper action, human approval and artifact archiving.",
+    "mode": "actions",
+    "sha256": "57a79b9f82840a1b383140f5e220cabdca52cd9e07e3623a50d0738b4d89d5ef",
+    "category": "default",
+    "yaml": "name: multi-stage-pipeline\nactions:\n  stage.log:\n    input_schema:\n      type: object\n      additionalProperties: false\n      required: [phase]\n      properties:\n        phase: {type: string}\n    template:\n      action: log.write\n      with: {message: \"Pipeline phase {{ .input.phase }} completed\"}\nsteps:\n  - name: prepare_workspace\n    action: state.set\n    with: {key: pipeline_phase, value: \"prepared\"}\n  - name: log_prepare\n    depends: [prepare_workspace]\n    action: stage.log\n    with: {phase: \"prepare\"}\n  - name: checkpoint\n    depends: [log_prepare]\n    action: noop\n  - name: approve_release\n    depends: [checkpoint]\n    action: human.task\n    with: {message: \"Approve multi-stage pipeline completion\"}\n  - name: archive_summary\n    depends: [approve_release]\n    action: artifact.write\n    with: {key: pipeline_report, value: \"multi-stage-complete\"}\n"
+  },
+  {
+    "id": "inventory-totals",
+    "title": "Inventory totals",
+    "description": "Calculate available units across local package groups.",
+    "sha256": "01a2662a684c2593ab2aaac2e72a2fe7cab9d36f50b33e67c389e71cb0a85b71",
+    "category": "cart",
+    "yaml": "name: inventory-totals\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[17,24,31,11]}\n  - name: total\n    depends: [count]\n    executor: jq\n    command: '.items | add'\n    script: |\n      {\"items\":[17,24,31,11]}\n  - name: maximum\n    depends: [total]\n    executor: jq\n    command: '.items | max'\n    script: |\n      {\"items\":[17,24,31,11]}\n"
+  },
+  {
+    "id": "package-sizes",
+    "title": "Package sizes",
+    "description": "Summarize package sizes in megabytes before distribution.",
+    "sha256": "fa97e1cf2f61587e9d9b4deb8bf6095acb8e840f3dee4ce78e734ae4d59b0c5a",
+    "category": "cart",
+    "yaml": "name: package-sizes\nsteps:\n  - name: minimum\n    executor: jq\n    command: '.items | min'\n    script: |\n      {\"items\":[42,16,15,86,42]}\n  - name: maximum\n    depends: [minimum]\n    executor: jq\n    command: '.items | max'\n    script: |\n      {\"items\":[42,16,15,86,42]}\n  - name: total\n    depends: [maximum]\n    executor: jq\n    command: '.items | add'\n    script: |\n      {\"items\":[42,16,15,86,42]}\n"
+  },
+  {
+    "id": "artifact-versions",
+    "title": "Artifact versions",
+    "description": "Count distinct revisions in an offline inventory.",
+    "sha256": "dd556928ac20a545e031442f8ad36907ffd3914222d2b6406d485db66b1ed6a5",
+    "category": "cart",
+    "yaml": "name: artifact-versions\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[1,2,3,3,2,3,4]}\n  - name: distinct\n    depends: [count]\n    executor: jq\n    command: '.items | unique | length'\n    script: |\n      {\"items\":[1,2,3,3,2,3,4]}\n"
+  },
+  {
+    "id": "release-checksum-report",
+    "title": "Release manifest report",
+    "description": "Inspect offline package metadata, render a release summary and verify the stored artifact.",
+    "sha256": "fe8ec734ea4ea4d98f30193b12f8ca75087b25c8316d995466b94a09de5f7670",
+    "mode": "actions",
+    "category": "cart",
+    "yaml": "name: release-checksum-report\nactions:\n  manifest.log:\n    input_schema:\n      type: object\n      additionalProperties: false\n      required: [pkg]\n      properties:\n        pkg: {type: string}\n    template:\n      action: log.write\n      with: {message: 'Package {{ .input.pkg }} manifest checked'}\nsteps:\n  - name: read_version\n    action: data.pick\n    with:\n      key: version\n      json: '{\"package\":\"blackcart-bundle\",\"version\":\"2.6.1\",\"verified\":true}'\n  - name: render_manifest\n    depends: [read_version]\n    action: template.render\n    with:\n      text: 'Bundle {{ .input.package }} v{{ .input.version }} verified={{ .input.verified }}'\n      json: '{\"package\":\"blackcart-bundle\",\"version\":\"2.6.1\",\"verified\":true}'\n  - name: store_manifest\n    depends: [render_manifest]\n    action: artifact.write\n    with:\n      key: release_manifest\n      value: 'blackcart-bundle-2.6.1'\n  - name: verify_stored\n    depends: [store_manifest]\n    action: artifact.read\n    with:\n      key: release_manifest\n  - name: record_check\n    depends: [verify_stored]\n    action: manifest.log\n    with:\n      pkg: 'blackcart-bundle'\n"
+  },
+  {
+    "id": "state-migration-check",
+    "title": "State migration check",
+    "description": "Exercise workflow state writes, reads, diffs and listing before emitting a migration summary.",
+    "sha256": "f45eb3f6d1d4bf908f1c20f2c93ba14c4de607ffa8439f9f138131a8d77be95d",
+    "mode": "actions",
+    "category": "cart",
+    "yaml": "name: state-migration-check\nsteps:\n  - name: set_schema\n    action: state.set\n    with: {key: schema_version, value: '2'}\n  - name: set_checksum\n    action: state.set\n    with: {key: bundle_status, value: 'verified'}\n  - name: verify_schema\n    depends: [set_schema]\n    action: state.get\n    with: {key: schema_version}\n  - name: diff_state\n    depends: [verify_schema, set_checksum]\n    action: state.diff\n  - name: list_state\n    depends: [diff_state]\n    action: state.list\n  - name: emit_summary\n    depends: [list_state]\n    action: outputs.write\n    with: {value: 'migration-state-ok'}\n"
+  },
+  {
+    "id": "sbom-component-check",
+    "title": "SBOM component check",
+    "description": "Count offline SBOM entries, extract format metadata, render a verification brief and archive the artifact.",
+    "mode": "actions",
+    "sha256": "4d6bfac3c574f994ce50e03a1a7c417f691f97b0c0012c46eb24516c63a991aa",
+    "category": "cart",
+    "yaml": "name: sbom-component-check\nsteps:\n  - name: count_components\n    action: jq.filter\n    with:\n      expression: \".items | length\"\n      json: '{\"items\":[1,2,3,4,5,6]}'\n  - name: pick_format\n    action: data.pick\n    with:\n      key: spec\n      json: '{\"spec\":\"CycloneDX-1.5\",\"components\":6,\"verified\":true}'\n  - name: render_sbom_note\n    depends: [count_components, pick_format]\n    action: template.render\n    with:\n      text: \"SBOM {{ .input.spec }} validated {{ .input.components }} components (verified={{ .input.verified }})\"\n      json: '{\"spec\":\"CycloneDX-1.5\",\"components\":6,\"verified\":true}'\n  - name: save_sbom_check\n    depends: [render_sbom_note]\n    action: artifact.write\n    with:\n      key: sbom_verification\n      value: \"cyclonedx-6-verified\"\n"
+  },
+  {
+    "id": "package-signature-gate",
+    "title": "Package signature gate",
+    "description": "Normalize package signature metadata, pause for human distribution approval and log the release decision.",
+    "mode": "actions",
+    "sha256": "4009e31fed39b89a2993db0d14f42378d0c5bc87634e8b3dff6fde3c0a0edd56",
+    "category": "cart",
+    "yaml": "name: package-signature-gate\nsteps:\n  - name: normalize_sig\n    action: data.convert\n    with:\n      json: '{\"package\":\"blackcart-v3\",\"algorithm\":\"ed25519\",\"valid\":true}'\n  - name: mark_verified\n    depends: [normalize_sig]\n    action: state.set\n    with:\n      key: sig_status\n      value: \"ed25519-valid\"\n  - name: operator_signoff\n    depends: [mark_verified]\n    action: human.task\n    with:\n      message: \"Approve signed offline package for local staging\"\n  - name: store_ticket\n    depends: [operator_signoff]\n    action: artifact.write\n    with:\n      key: signing_ticket\n      value: \"blackcart-v3-approved\"\n  - name: log_decision\n    depends: [store_ticket]\n    action: log.write\n    with:\n      message: \"Signed package staging approved\"\n"
+  },
+  {
+    "id": "config-drift-audit",
+    "title": "Config drift audit",
+    "description": "Compare baseline and observed workspace state keys offline and emit a drift summary.",
+    "mode": "actions",
+    "sha256": "c246190fea37db7d8dc384888128b8a7e88752230cf4db70b11e62fa93fdd7bd",
+    "category": "cart",
+    "yaml": "name: config-drift-audit\nsteps:\n  - name: set_baseline\n    action: state.set\n    with:\n      key: loopback_only\n      value: \"true\"\n  - name: set_profile\n    action: state.set\n    with:\n      key: container_uid\n      value: \"65532\"\n  - name: compute_diff\n    depends: [set_baseline, set_profile]\n    action: state.diff\n  - name: list_keys\n    depends: [compute_diff]\n    action: state.list\n  - name: emit_audit\n    depends: [list_keys]\n    action: outputs.write\n    with:\n      value: \"config-drift-zero\"\n"
+  },
+  {
+    "id": "remediation-plan-triage",
+    "title": "Remediation plan triage",
+    "description": "Summarize offline remediation counts, render a priority brief, pause for sign-off and record the ticket.",
+    "mode": "actions",
+    "sha256": "1cc69d3f7d64a400f81bd651736449bf442d4d247e86d80226320041feece97f",
+    "category": "cart",
+    "yaml": "name: remediation-plan-triage\nsteps:\n  - name: count_items\n    action: jq.filter\n    with:\n      expression: \".items | add\"\n      json: '{\"items\":[1,2,4]}'\n  - name: render_plan\n    depends: [count_items]\n    action: template.render\n    with:\n      text: \"Remediation batch {{ .input.batch }} covers {{ .input.total }} tracked fixes\"\n      json: '{\"batch\":\"2026-Q4\",\"total\":7}'\n  - name: confirm_batch\n    depends: [render_plan]\n    action: human.task\n    with:\n      message: \"Confirm offline remediation priority order\"\n  - name: write_ticket\n    depends: [confirm_batch]\n    action: artifact.write\n    with:\n      key: remediation_batch\n      value: \"2026-Q4-approved\"\n"
+  },
+  {
+    "id": "bundle-rollback-drill",
+    "title": "Bundle rollback drill",
+    "description": "Verify an offline bundle rollback snapshot artifact with readback and a custom wrapper log.",
+    "mode": "actions",
+    "sha256": "0c95dbf9a48bd3ba0c9bcc8851670d398957f3c6f55f9c5468f512cc87d12da1",
+    "category": "cart",
+    "yaml": "name: bundle-rollback-drill\nactions:\n  rollback.note:\n    input_schema:\n      type: object\n      additionalProperties: false\n      required: [target]\n      properties:\n        target: {type: string}\n    template:\n      action: log.write\n      with: {message: \"Rollback readiness verified for {{ .input.target }}\"}\nsteps:\n  - name: write_snapshot\n    action: artifact.write\n    with:\n      key: rollback_manifest\n      value: \"prior-verified-snapshot\"\n  - name: verify_snapshot\n    depends: [write_snapshot]\n    action: artifact.read\n    with:\n      key: rollback_manifest\n  - name: record_drill\n    depends: [verify_snapshot]\n    action: rollback.note\n    with:\n      target: \"blackcart-local\"\n  - name: emit_ready\n    depends: [record_drill]\n    action: outputs.write\n    with:\n      value: \"rollback-drill-passed\"\n"
+  },
+  {
+    "id": "build-durations",
+    "title": "Build durations",
+    "description": "Find the shortest and longest build times in seconds.",
+    "sha256": "cceaedd744e6fd74e8c7ea11a9f4e93cc734f76646c83fa3daf862ce40421607",
+    "category": "devsecops",
+    "yaml": "name: build-durations\nsteps:\n  - name: minimum\n    executor: jq\n    command: '.items | min'\n    script: |\n      {\"items\":[31,30,58,32,34]}\n  - name: maximum\n    depends: [minimum]\n    executor: jq\n    command: '.items | max'\n    script: |\n      {\"items\":[31,30,58,32,34]}\n"
+  },
+  {
+    "id": "test-coverage",
+    "title": "Coverage range",
+    "description": "Compare the lowest and highest coverage percentages.",
+    "sha256": "7c0b4feffd9a1071daeb250c8adef311ab25ae72cb88614b9cd4580caa2e07a4",
+    "category": "devsecops",
+    "yaml": "name: test-coverage\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[90,87,92,96,98]}\n  - name: minimum\n    depends: [count]\n    executor: jq\n    command: '.items | min'\n    script: |\n      {\"items\":[90,87,92,96,98]}\n  - name: maximum\n    depends: [minimum]\n    executor: jq\n    command: '.items | max'\n    script: |\n      {\"items\":[90,87,92,96,98]}\n"
+  },
+  {
+    "id": "review-backlog",
+    "title": "Review backlog",
+    "description": "Count queues and total open review items.",
+    "sha256": "51143f1ea572f5364296472f7c19ff7947d2a6fa3faf339f726f62d20f2f13b8",
+    "category": "devsecops",
+    "yaml": "name: review-backlog\nsteps:\n  - name: count\n    executor: jq\n    command: '.items | length'\n    script: |\n      {\"items\":[4,1,7,0,3]}\n  - name: total\n    depends: [count]\n    executor: jq\n    command: '.items | add'\n    script: |\n      {\"items\":[4,1,7,0,3]}\n  - name: maximum\n    depends: [total]\n    executor: jq\n    command: '.items | max'\n    script: |\n      {\"items\":[4,1,7,0,3]}\n"
+  },
+  {
+    "id": "evidence-triage-gate",
+    "title": "Evidence triage gate",
+    "description": "Summarize offline report deltas, pause for reviewer approval and record the triage outcome.",
+    "sha256": "ee9209cf7eb15d9305a6e3359ee126c86f4a1c8e02cc578242030d7c8ccd8363",
+    "mode": "actions",
+    "category": "devsecops",
+    "yaml": "name: evidence-triage-gate\nsteps:\n  - name: count_findings\n    action: data.pick\n    with:\n      key: newCount\n      json: '{\"baseline\":\"B-01\",\"current\":\"C-01\",\"newCount\":1,\"continuing\":1}'\n  - name: format_brief\n    depends: [count_findings]\n    action: template.render\n    with:\n      text: 'Compare {{ .input.baseline }} -> {{ .input.current }}: {{ .input.newCount }} new, {{ .input.continuing }} continuing'\n      json: '{\"baseline\":\"B-01\",\"current\":\"C-01\",\"newCount\":1,\"continuing\":1}'\n  - name: reviewer_signoff\n    depends: [format_brief]\n    action: human.task\n    with: {message: 'Confirm offline finding triage before recording release note'}\n  - name: write_triage\n    depends: [reviewer_signoff]\n    action: artifact.write\n    with: {key: triage_decision, value: 'reviewed-offline'}\n  - name: log_complete\n    depends: [write_triage]\n    action: log.write\n    with: {message: 'Offline evidence triage recorded'}\n"
+  },
+  {
+    "id": "artifact-audit-report",
+    "title": "Artifact audit report",
+    "description": "Normalize check metadata, store an audit artifact and verify round-trip artifact inspection.",
+    "sha256": "0b10f830fbddac30b087a2a1ba9b60b0725bfc1843bfa8e5b650238041b2e316",
+    "mode": "actions",
+    "category": "devsecops",
+    "yaml": "name: artifact-audit-report\nsteps:\n  - name: normalize_meta\n    action: data.convert\n    with:\n      json: '{\"suite\":\"offline-ci\",\"checks\":12,\"warnings\":0}'\n  - name: write_audit\n    depends: [normalize_meta]\n    action: artifact.write\n    with:\n      key: audit_summary\n      value: 'offline-ci-12-passed'\n  - name: list_artifacts\n    depends: [write_audit]\n    action: artifact.list\n  - name: read_audit\n    depends: [list_artifacts]\n    action: artifact.read\n    with:\n      key: audit_summary\n  - name: finalize\n    depends: [read_audit]\n    action: outputs.write\n    with:\n      value: 'audit-artifact-verified'\n"
+  },
+  {
+    "id": "go-quality-playbook",
+    "title": "Go quality playbook",
+    "description": "Evaluate offline Go static-check and SBOM counts, pause for release sign-off and archive the gate artifact.",
+    "mode": "actions",
+    "sha256": "18bc8e19cf26fd1c65f2e2c99e0d7566f7ff4075ad37ab8ecb19b9f95bfad5da",
+    "category": "devsecops",
+    "yaml": "name: go-quality-playbook\nsteps:\n  - name: count_findings\n    action: jq.filter\n    with:\n      expression: \".items | add\"\n      json: '{\"items\":[0,1,0]}'\n  - name: pick_module\n    action: data.pick\n    with:\n      key: module\n      json: '{\"module\":\"blackdagger\",\"go\":\"1.27.5\",\"high\":0,\"medium\":1}'\n  - name: render_report\n    depends: [count_findings, pick_module]\n    action: template.render\n    with:\n      text: \"Go playbook {{ .input.module }} (go{{ .input.go }}): high={{ .input.high }}, medium={{ .input.medium }}\"\n      json: '{\"module\":\"blackdagger\",\"go\":\"1.27.5\",\"high\":0,\"medium\":1}'\n  - name: approve_gate\n    depends: [render_report]\n    action: human.task\n    with:\n      message: \"Approve Go quality gate summary\"\n  - name: archive_gate\n    depends: [approve_gate]\n    action: artifact.write\n    with:\n      key: go_quality_gate\n      value: \"go-gate-passed\"\n"
+  },
+  {
+    "id": "java-quality-playbook",
+    "title": "Java quality playbook",
+    "description": "Normalize offline Maven/Java quality metrics, extract gate status, render a report and verify the artifact.",
+    "mode": "actions",
+    "sha256": "ae32b1df61f60340c1979153c840b1f0b6c6a6370ec2b22e7e8c778f66ac1c1f",
+    "category": "devsecops",
+    "yaml": "name: java-quality-playbook\nsteps:\n  - name: normalize_maven\n    action: data.convert\n    with:\n      json: '{\"project\":\"service-core\",\"tool\":\"maven\",\"critical\":0,\"coverage\":91}'\n  - name: pick_project\n    depends: [normalize_maven]\n    action: data.pick\n    with:\n      key: project\n      json: '{\"project\":\"service-core\",\"tool\":\"maven\",\"critical\":0,\"coverage\":91}'\n  - name: render_java_brief\n    depends: [pick_project]\n    action: template.render\n    with:\n      text: \"Java {{ .input.project }} ({{ .input.tool }}): critical={{ .input.critical }}, coverage={{ .input.coverage }}%\"\n      json: '{\"project\":\"service-core\",\"tool\":\"maven\",\"critical\":0,\"coverage\":91}'\n  - name: write_report\n    depends: [render_java_brief]\n    action: artifact.write\n    with:\n      key: java_quality_report\n      value: \"java-service-core-pass\"\n  - name: read_report\n    depends: [write_report]\n    action: artifact.read\n    with:\n      key: java_quality_report\n"
+  },
+  {
+    "id": "js-quality-playbook",
+    "title": "JS quality playbook",
+    "description": "Count offline JavaScript audit checks, save gate state, log via custom wrapper and write summary output.",
+    "mode": "actions",
+    "sha256": "338378f0f7435ba2069ab7f8d0e4e4308a200d1da45cc8eac632468bdab8f1a4",
+    "category": "devsecops",
+    "yaml": "name: js-quality-playbook\nactions:\n  quality.note:\n    input_schema:\n      type: object\n      additionalProperties: false\n      required: [suite]\n      properties:\n        suite: {type: string}\n    template:\n      action: log.write\n      with: {message: \"Quality suite {{ .input.suite }} passed offline gate\"}\nsteps:\n  - name: count_checks\n    action: jq.filter\n    with:\n      expression: \".items | length\"\n      json: '{\"items\":[1,2,3,4,5]}'\n  - name: record_gate\n    depends: [count_checks]\n    action: state.set\n    with:\n      key: js_gate_status\n      value: \"5-checks-green\"\n  - name: log_suite\n    depends: [record_gate]\n    action: quality.note\n    with:\n      suite: \"javascript-sca-lint\"\n  - name: emit_result\n    depends: [log_suite]\n    action: outputs.write\n    with:\n      value: \"js-playbook-verified\"\n"
+  },
+  {
+    "id": "python-quality-playbook",
+    "title": "Python quality playbook",
+    "description": "Extract offline Python SAST/lint counts, normalize metadata, pause for reviewer approval and archive the decision.",
+    "mode": "actions",
+    "sha256": "25adf905a23365b045151406f0a2ebc2869d0d2bfd0af414794c1b94e5c4ee97",
+    "category": "devsecops",
+    "yaml": "name: python-quality-playbook\nsteps:\n  - name: pick_suite\n    action: data.pick\n    with:\n      key: suite\n      json: '{\"suite\":\"python-bandit-sca\",\"critical\":0,\"warnings\":2}'\n  - name: normalize_py\n    depends: [pick_suite]\n    action: data.convert\n    with:\n      json: '{\"suite\":\"python-bandit-sca\",\"critical\":0,\"warnings\":2}'\n  - name: render_py_summary\n    depends: [normalize_py]\n    action: template.render\n    with:\n      text: \"Python {{ .input.suite }}: critical={{ .input.critical }}, warnings={{ .input.warnings }}\"\n      json: '{\"suite\":\"python-bandit-sca\",\"critical\":0,\"warnings\":2}'\n  - name: reviewer_approval\n    depends: [render_py_summary]\n    action: human.task\n    with:\n      message: \"Review Python warning count and approve gate\"\n  - name: save_decision\n    depends: [reviewer_approval]\n    action: artifact.write\n    with:\n      key: python_gate_decision\n      value: \"python-gate-approved\"\n"
+  },
+  {
+    "id": "sca-sast-gate-report",
+    "title": "SCA & SAST gate report",
+    "description": "Combine offline SCA and SAST finding totals, render a consolidated gate report and verify stored artifacts.",
+    "mode": "actions",
+    "sha256": "088ad641d2dd84fe621ac93b29dbbd80c76c8c32a43596ba09bba7eca49122bc",
+    "category": "devsecops",
+    "yaml": "name: sca-sast-gate-report\nsteps:\n  - name: total_issues\n    action: jq.filter\n    with:\n      expression: \".items | add\"\n      json: '{\"items\":[0,1,2]}'\n  - name: render_gate\n    depends: [total_issues]\n    action: template.render\n    with:\n      text: \"Consolidated {{ .input.gate }} gate: {{ .input.total }} non-blocking findings\"\n      json: '{\"gate\":\"SCA+SAST\",\"total\":3}'\n  - name: write_gate_report\n    depends: [render_gate]\n    action: artifact.write\n    with:\n      key: sca_sast_gate\n      value: \"sca-sast-gate-pass\"\n  - name: list_gate_artifacts\n    depends: [write_gate_report]\n    action: artifact.list\n  - name: log_gate\n    depends: [list_gate_artifacts]\n    action: log.write\n    with:\n      message: \"Consolidated SCA & SAST offline report archived\"\n"
+  }
+]

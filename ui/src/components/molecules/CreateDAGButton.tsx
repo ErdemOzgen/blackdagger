@@ -1,8 +1,10 @@
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@mui/material';
 import React from 'react';
 import { AppBarContext } from '../../contexts/AppBarContext';
 
 function CreateDAGButton() {
+  const navigate = useNavigate();
   const appBarContext = React.useContext(AppBarContext);
   return (
     <Button
@@ -20,8 +22,8 @@ function CreateDAGButton() {
           alert('File name cannot be empty');
           return;
         }
-        if (name.indexOf(' ') != -1) {
-          alert('File name cannot contain space');
+        if (/[\s/\\?#]/.test(name) || /^\.+(?:\.yaml)?$/.test(name)) {
+          alert('File name cannot contain spaces or path separators');
           return;
         }
         const resp = await fetch(
@@ -29,16 +31,19 @@ function CreateDAGButton() {
             appBarContext.selectedRemoteNode || 'local'
           }`,
           {
-          method: 'POST',
-          mode: 'cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'new',
-            value: name,
-          }),
-        });
+            method: 'POST',
+            mode: 'cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'new',
+              value: name,
+            }),
+          }
+        );
         if (resp.ok) {
-          window.location.href = `/dags/${name.replace(/.yaml$/, '')}/spec`;
+          navigate(
+            '/dags/' + encodeURIComponent(name.replace(/\.yaml$/, '')) + '/spec'
+          );
         } else {
           const e = await resp.text();
           alert(e);

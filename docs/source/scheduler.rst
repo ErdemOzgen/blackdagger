@@ -3,7 +3,10 @@
 Scheduler
 ==========
 
-To run DAGs automatically, you need to run the ``blackdagger scheduler`` process on your system. Also, you can use `cron expression generator <https://crontab.cronhub.io/>`_ for your scheduler calculation. 
+Scheduling is part of the classic runtime on Linux and macOS. Use
+``blackdagger scheduler`` or ``blackdagger start-all`` after reviewing
+the DAG directory. The web-only ``server`` command and the portable
+management edition do not start a scheduler. See :doc:`cli`.
 
 Cron Expression
 ----------------
@@ -105,5 +108,3 @@ Configuration
 --------------
 
 If you need to place DAGs in a different location, set the ``BLACKDAGGER_DAGS`` environment variable to specify the directory of the DAGs.
-
-

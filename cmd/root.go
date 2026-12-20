@@ -28,6 +28,7 @@ func Execute() error {
 }
 
 func registerCommands() {
+	rootCmd.AddCommand(importTemplateCmd())
 	rootCmd.AddCommand(startCmd())
 	rootCmd.AddCommand(stopCmd())
 	rootCmd.AddCommand(restartCmd())

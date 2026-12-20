@@ -1,77 +1,30 @@
+import logo from '../../internal/management/web/blackdagger.png';
 import * as React from 'react';
-import { styled, createTheme, ThemeProvider } from '@mui/material/styles';
-import CssBaseline from '@mui/material/CssBaseline';
-import MuiDrawer from '@mui/material/Drawer';
-import Box from '@mui/material/Box';
-import MuiAppBar, { AppBarProps as MuiAppBarProps } from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import List from '@mui/material/List';
-import Typography from '@mui/material/Typography';
-import IconButton from '@mui/material/IconButton';
-import MenuIcon from '@mui/icons-material/Menu';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import { mainListItems } from './menu';
-import { Grid, MenuItem, Select, Divider } from '@mui/material';
+import { createPortal } from 'react-dom';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { useLocation } from 'react-router-dom';
+import { mountWorkspace } from '../../internal/management/web/workspace.js';
+import '../../internal/management/web/workspace.css';
+import { addSystemTerminal } from '../../internal/management/web/system-terminal.js';
+import '../../internal/management/web/system-terminal.css';
 import { AppBarContext } from './contexts/AppBarContext';
-import { Link } from 'react-router-dom';
-import blackdaggerImage from './assets/images/blackdagger.png';
-
-const drawerWidth = 240;
-const drawerWidthClosed = 64;
-
-interface AppBarProps extends MuiAppBarProps {
-  open?: boolean;
-}
-
-const AppBar = styled(MuiAppBar, {
-  shouldForwardProp: (prop) => prop !== 'open',
-})<AppBarProps>(({ theme, open }) => ({
-  zIndex: theme.zIndex.drawer + 1,
-  transition: theme.transitions.create(['width', 'margin'], {
-    easing: theme.transitions.easing.sharp,
-    duration: theme.transitions.duration.leavingScreen,
-  }),
-  ...(open && {
-    marginLeft: drawerWidth,
-    width: `calc(100% - ${drawerWidth}px)`,
-    transition: theme.transitions.create(['width', 'margin'], {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen,
-    }),
-  }),
-}));
-
-const Drawer = styled(MuiDrawer, {
-  shouldForwardProp: (prop) => prop !== 'open',
-})(({ theme, open }) => ({
-  '& .MuiDrawer-paper': {
-    backgroundColor: theme.palette.background.paper,
-    position: 'relative',
-    whiteSpace: 'nowrap',
-    width: open ? drawerWidth : drawerWidthClosed,
-    transition: theme.transitions.create('width', {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.standard,
-    }),
-    overflowX: 'hidden',
-    boxSizing: 'border-box',
-  },
-}));
+import { OverviewStatus, navigation, useWorkspaceRoutes } from './menu';
 
 const mdTheme = createTheme({
   palette: {
     mode: 'dark',
-    background: {
-      default: '#121212',
-      paper: '#1e1e1e',
-    },
-    text: {
-      primary: '#FFFEFE',
-      secondary: '#CCCCCC',
-    },
+    primary: { main: '#90caf9' },
+    divider: '#414141',
+    background: { default: '#121212', paper: '#1e1e1e' },
+    text: { primary: '#fffefe', secondary: '#cccccc' },
   },
   typography: {
-    fontFamily: 'Inter',
+    fontFamily: '"BD Inter",Inter,system-ui,sans-serif',
+    h4: { fontSize: 34, fontWeight: 600 },
+  },
+  components: {
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    MuiTableCell: { styleOverrides: { root: { fontSize: 14 } } },
   },
 });
 
@@ -82,170 +35,96 @@ type DashboardContentProps = {
   children?: React.ReactNode;
 };
 
-function Content({ title, navbarColor, children }: DashboardContentProps) {
-  const [scrolled, setScrolled] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(true);
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const gradientColor = navbarColor || '#171617';
-
-  const toggleDrawer = () => {
-    setDrawerOpen((prev) => !prev);
-  };
-
+export default function Layout({
+  title,
+  navbarColor,
+  version,
+  children,
+}: DashboardContentProps) {
+  const root = React.useRef<HTMLDivElement>(null);
+  const [shell, setShell] = React.useState<ReturnType<typeof mountWorkspace>>();
+  const [status, setStatus] = React.useState('Opening…');
+  const { base, follow } = useWorkspaceRoutes();
+  const { pathname, search, hash } = useLocation();
+  const { selectedRemoteNode, selectRemoteNode, remoteNodes } =
+    React.useContext(AppBarContext);
+  const active = pathname.startsWith('/dags')
+    ? 'flow'
+    : pathname.startsWith('/search')
+      ? 'search'
+      : 'overview';
+  React.useLayoutEffect(() => {
+    const frame = mountWorkspace(root.current!, {
+      logo,
+      edition: 'Server edition',
+      version,
+      color: navbarColor,
+      navigation: navigation(base),
+      follow,
+    });
+    setShell(frame);
+    return () => frame.destroy();
+  }, [base, follow, navbarColor, version]);
+  React.useLayoutEffect(() => {
+    if (!shell || selectedRemoteNode !== 'local') return;
+    if (document.getElementById('root')?.dataset.systemTerminal !== 'enabled')
+      return;
+    const timeline = root.current?.querySelector('[data-key="timeline"]');
+    if (timeline) return addSystemTerminal(timeline, base + 'system-terminal');
+  }, [shell, selectedRemoteNode, base]);
+  React.useLayoutEffect(() => {
+    if (!shell) return;
+    shell.select(
+      active === 'overview' && hash === '#timeline' ? 'timeline' : active
+    );
+    shell.view.dataset.page = active;
+    const message = active === 'overview' ? status : 'Server edition';
+    shell.ready.toggleAttribute('data-offline', message === 'Unavailable');
+    shell.ready.textContent = (message === 'API ready' ? '●  ' : '') + message;
+  }, [shell, active, status, hash]);
+  React.useEffect(() => {
+    if (!shell) return;
+    if (hash === '#timeline')
+      document.getElementById('timeline')?.scrollIntoView();
+    else {
+      window.scrollTo(0, 0);
+      shell.view.focus({ preventScroll: true });
+    }
+  }, [pathname, search, hash, shell]);
   return (
     <ThemeProvider theme={mdTheme}>
-      <Box sx={{ display: 'flex' }}>
-        <CssBaseline />
-        <AppBar position="absolute" open={drawerOpen}>
-          <Toolbar
-            sx={{
-              pr: 2,
-              display: 'flex',
-              justifyContent: 'space-between',
-            }}
-          >
-            <IconButton
-              edge="start"
-              color="inherit"
-              onClick={toggleDrawer}
-              sx={{ mr: 2 }}
-            >
-              {drawerOpen ? <ChevronLeftIcon /> : <MenuIcon />}
-            </IconButton>
-
-            <AppBarContext.Consumer>
-              {(context) => (
-                <NavBarTitleText visible={scrolled}>
-                  {context.title}
-                </NavBarTitleText>
+      <OverviewStatus.Provider value={setStatus}>
+        <div ref={root} id="workspace" />
+        {shell &&
+          createPortal(
+            <>
+              {title && title.toLowerCase() !== 'blackdagger' && (
+                <span>{title}</span>
               )}
-            </AppBarContext.Consumer>
-
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <Link
-                to="/dashboard"
-                style={{ textDecoration: 'none', marginRight: '10px' }}
+              <select
+                aria-label="Node"
+                value={selectedRemoteNode}
+                onChange={(e) => selectRemoteNode(e.target.value)}
               >
-                <NavBarTitleText>{title || 'Blackdagger'}</NavBarTitleText>
-              </Link>
-
-              <AppBarContext.Consumer>
-                {(context) =>
-                  context.remoteNodes && context.remoteNodes.length > 0 ? (
-                    <Select
-                      sx={{
-                        backgroundColor: 'white',
-                        color: 'black',
-                        borderRadius: '5px',
-                        border: '1px solid #ccc',
-                        ml: 2,
-                        height: '30px',
-                        width: '150px',
-                      }}
-                      value={context.selectedRemoteNode}
-                      onChange={(e) => context.selectRemoteNode(e.target.value)}
-                    >
-                      {context.remoteNodes.map((node) => (
-                        <MenuItem key={node} value={node}>
-                          {node}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  ) : null
-                }
-              </AppBarContext.Consumer>
-            </Box>
-          </Toolbar>
-        </AppBar>
-
-        <Drawer variant="permanent" open={drawerOpen}>
-          <Toolbar
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: drawerOpen ? 'center' : 'center',
-              px: [1],
-              py: 2,
-            }}
-          >
-            <Box
-              component="img"
-              src={blackdaggerImage}
-              alt="Blackdagger"
-              sx={{
-                width: drawerOpen ? 240 : 0,
-                transition: 'width 0.4s ',
-              }}
-            />
-          </Toolbar>
-
-          <Divider />
-          <Box
-            sx={{
-              background: `linear-gradient(0deg, ${mdTheme.palette.background.default} 0%, ${gradientColor} 100%)`,
-              height: '100%',
-            }}
-          >
-            <List component="nav" sx={{ pl: drawerOpen ? '12px' : '4px' }}>
-              {mainListItems}
-            </List>
-          </Box>
-        </Drawer>
-
-        <Box
-          component="main"
-          sx={{
-            flexGrow: 1,
-            height: '100vh',
-            overflow: 'auto',
-            backgroundColor: '#171617',
-          }}
-        >
-          <Toolbar />
-          <Grid
-            container
-            ref={containerRef}
-            onScroll={() => {
-              const curr = containerRef.current;
-              if (curr) {
-                setScrolled(curr.scrollTop > 54);
-              }
-            }}
-            sx={{ flex: 1, pb: 4, px: 3 }}
-          >
-            {children}
-          </Grid>
-        </Box>
-      </Box>
+                {remoteNodes.map((node) => (
+                  <option key={node} value={node}>
+                    {node}
+                  </option>
+                ))}
+              </select>
+            </>,
+            shell.project
+          )}
+        {shell &&
+          createPortal(
+            active === 'overview' ? (
+              children
+            ) : (
+              <div className="bd-legacy">{children}</div>
+            ),
+            shell.view
+          )}
+      </OverviewStatus.Provider>
     </ThemeProvider>
   );
-}
-
-type NavBarTitleTextProps = {
-  children: string;
-  visible?: boolean;
-};
-
-const NavBarTitleText = ({
-  children,
-  visible = true,
-}: NavBarTitleTextProps) => (
-  <Typography
-    component="h1"
-    variant="h6"
-    sx={{
-      fontWeight: '800',
-      color: '#FFFEFE',
-      opacity: visible ? 1 : 0,
-      transition: 'opacity 0.2s',
-    }}
-  >
-    {children}
-  </Typography>
-);
-
-type DashboardProps = DashboardContentProps;
-
-export default function Layout({ children, ...props }: DashboardProps) {
-  return <Content {...props}>{children}</Content>;
 }

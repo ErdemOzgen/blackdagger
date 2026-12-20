@@ -1,0 +1,589 @@
+/* Run inspection, runbooks and the local command view share workspace colors. */
+.bd [hidden] {
+  display: none !important;
+}
+.bd .tag.waiting {
+  background: #634812;
+  color: #ffe1a0;
+}
+.bd .tag.cancelled {
+  background: #4b4b4b;
+}
+#view[data-page='run'],
+#view[data-page='workflow'] {
+  gap: 14px;
+}
+#view[data-page='run'] h1 {
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: 0;
+}
+#view[data-page='run'] h2,
+.wiki-layout h2,
+.terminal-layout h2 {
+  font-size: 17px;
+}
+#view[data-page='run'] .row,
+#view[data-page='workflow'] .row {
+  font-size: 14px;
+}
+#view[data-page='run'] button {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+.bd .editor-board {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.bd .editor-board .graph {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  background: none;
+}
+.bd .editor-board .graph:empty {
+  min-height: 260px;
+}
+.run-board,
+.terminal-layout,
+.wiki-layout,
+.proposal-diff {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.dag-pane,
+.inspector-side,
+.activity,
+.timing,
+.wiki-index,
+.wiki-main,
+.terminal-tools,
+.terminal-shell {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.dag-pane > .row,
+.inspector-side > .row,
+.timing > .row,
+.terminal-shell > .row,
+.wiki-graph > .row {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  min-height: 54px;
+}
+.dag-pane,
+.terminal-shell,
+.inspector-side {
+  display: flex;
+  flex-direction: column;
+}
+.bd .dag-scroll {
+  width: 100%;
+  overflow: auto;
+  max-height: 430px;
+  flex: 1 0 auto;
+  min-height: 210px;
+  background: radial-gradient(#393939 1px, transparent 1px) 0 0/16px 16px
+    var(--canvas);
+}
+.bd .editor-board .dag-scroll {
+  max-height: 460px;
+  min-height: 370px;
+}
+.dag-canvas {
+  margin: auto;
+  position: relative;
+}
+.bd .dag-canvas > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dag-canvas path {
+  fill: none;
+  stroke: #888;
+  stroke-width: 1.6;
+}
+.dag-canvas path.succeeded {
+  stroke: #58b77e;
+}
+.dag-canvas path.failed {
+  stroke: #f76f6f;
+  stroke-dasharray: 4 2;
+}
+.bd .dag-step {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 3px 6px;
+  width: 190px;
+  height: 70px;
+  text-align: left;
+  background: #222;
+  border: 1px solid #676767;
+  padding: 8px 13px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px #0005;
+}
+.bd .dag-step b {
+  grid-column: 1/-1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.bd .dag-step.succeeded {
+  background: #17291f;
+  border-color: #36865b;
+}
+.bd .dag-step.failed {
+  background: #361e20;
+  border-color: #e35e68;
+}
+.bd .dag-step.waiting {
+  background: #332916;
+  border-color: #bc9539;
+}
+.bd .dag-step.pending {
+  border-style: dashed;
+  color: #ccc;
+}
+.bd .dag-step:is(:hover, [aria-pressed='true']) {
+  outline: 2px solid #eee;
+  outline-offset: 2px;
+}
+.step-type,
+.step-status {
+  font-size: 12px;
+  color: #ccc;
+  font-weight: 400;
+}
+.succeeded .step-status {
+  color: #92e1b0;
+}
+.step-error,
+.problem {
+  color: #ff9797;
+}
+.run-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 8px;
+}
+.bd .run-tools a,
+.terminal-shell a,
+.wiki-main a {
+  color: #ddd;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.inspector-side button[aria-pressed='true'] {
+  background: #414141;
+  border-color: #888;
+}
+.step-info {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  font-size: 14px;
+}
+.source-lines {
+  height: 380px;
+  overflow: auto;
+  background: #151515;
+  padding: 10px 0;
+}
+.source-lines > div {
+  display: flex;
+  white-space: pre;
+  font:
+    13px/1.65 ui-monospace,
+    Consolas,
+    monospace;
+  color: #d4dfd6;
+}
+.source-lines span {
+  flex: none;
+}
+.source-lines .field {
+  color: #f4c989;
+}
+.source-lines .number {
+  user-select: none;
+  text-align: right;
+  width: 36px;
+  color: #aaa;
+  margin-right: 15px;
+}
+.source-lines > div.active-line {
+  background: #362e1e;
+}
+.zoom-controls {
+  gap: 6px;
+}
+.zoom-controls button {
+  min-height: 28px;
+  padding: 2px 9px;
+  font-size: 13px;
+}
+.wiki-folder {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 6px 2px;
+  font-weight: 600;
+}
+.activity {
+  padding: 10px 16px;
+}
+.run-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  margin-top: 7px;
+  overflow: auto;
+}
+.tick {
+  max-width: 32px;
+  height: 17px;
+  min-width: 9px;
+  flex: 1 0 auto;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #fff1;
+  background: #555;
+}
+.tick:hover {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.tick.succeeded,
+.dot.succeeded,
+.measure.succeeded span {
+  background: #36b471;
+}
+.tick.failed,
+.dot.failed,
+.measure.failed span {
+  background: #e75858;
+}
+.tick.unknown,
+.tick.waiting,
+.dot.waiting {
+  background: #e6ad47;
+}
+.tick.running {
+  background: var(--running);
+}
+.durations {
+  padding: 6px;
+  max-height: 235px;
+  overflow: auto;
+}
+.bd .durations button.time-label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 9px minmax(90px, 18%) 1fr 94px;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 400;
+  border: 0;
+}
+.time-label span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bd .time-label[aria-pressed='true'] {
+  background: #ffffff10;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  background: #888;
+  border-radius: 50%;
+}
+.measure {
+  position: relative;
+  height: 9px;
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1px),
+      #ffffff16 calc(10% - 1px) 10%
+    )
+    #131313;
+  overflow: hidden;
+}
+.measure span {
+  position: absolute;
+  top: 0;
+  min-width: 2px;
+  bottom: 0;
+  background: #888;
+}
+.bd .output-panel {
+  gap: 10px;
+  padding: 14px 16px;
+}
+.bd .output-panel pre {
+  min-height: 72px;
+  max-height: 360px;
+  overflow: auto;
+}
+.wiki-layout {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.wiki-index,
+.wiki-main,
+.terminal-tools,
+.review-queue,
+.proposal-source {
+  padding: 18px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.wiki-list {
+  display: grid;
+  max-height: 65vh;
+  overflow: auto;
+}
+.wiki-list a {
+  padding: 9px 10px;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+}
+.wiki-list a:hover,
+.wiki-list a[aria-current] {
+  background: #303030;
+  border-color: #bbb;
+}
+.bd .wiki-main textarea {
+  font-size: 14px;
+  width: 100%;
+  min-height: 50vh;
+  resize: vertical;
+}
+.wiki-preview article {
+  display: grid;
+  gap: 14px;
+  line-height: 1.65;
+}
+.wiki-body :is(h3, h4, ol, ul) {
+  margin: 0;
+}
+.bd .wiki-body h2 {
+  font-size: 26px;
+}
+.wiki-body table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.wiki-body :is(td, th) {
+  border: 1px solid #424242;
+  text-align: left;
+  padding: 8px 10px;
+}
+.wiki-body th {
+  background: #2b2b2b;
+}
+.wiki-graph {
+  border-top: 1px solid var(--line);
+}
+.graph .dag-step span {
+  background: transparent;
+}
+.bd .compact .dag-step {
+  width: 144px;
+  height: 64px;
+}
+.measure.manual {
+  background: repeating-linear-gradient(130deg, #666 0px 2px, #333 2px 6px);
+}
+.dag-scroll.compact {
+  min-height: 0;
+}
+.wiki-graph .dag-scroll {
+  max-height: 280px;
+}
+.wiki-graph > .muted {
+  display: block;
+  font-size: 13px;
+  padding: 10px;
+}
+.terminal-layout {
+  grid-template-columns: minmax(0, 1fr) 286px;
+}
+.terminal-shell .row {
+  font-size: 14px;
+}
+.cmd-buffer,
+.cmd-line {
+  font:
+    14px/1.75 ui-monospace,
+    Consolas,
+    monospace;
+  background: #101010;
+  color: #ddd;
+  padding: 16px;
+}
+.cmd-buffer {
+  overflow: auto;
+  height: clamp(300px, 54vh, 720px);
+  flex: 1 1 auto;
+  white-space: pre-wrap;
+  scrollbar-color: #555 transparent;
+}
+.cmd-buffer .echo,
+.prompt {
+  color: #aedeba;
+  font-weight: 600;
+}
+.cmd-buffer .echo {
+  margin: 8px 0 3px;
+}
+.good {
+  color: #7bda9a;
+}
+.cmd-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid #444;
+}
+.prompt {
+  max-width: 45%;
+}
+.cmd-line input {
+  flex: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #fff;
+  padding: 0;
+}
+.cmd-line:focus-within {
+  box-shadow: inset 0 -2px #a4d5b2;
+}
+.cmd-line input:focus-visible {
+  outline: 0;
+}
+.cmd-reference {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cmd-reference button {
+  font:
+    13px ui-monospace,
+    Consolas,
+    monospace;
+  padding: 6px;
+}
+.terminal-tools p,
+.wiki-main > .muted {
+  font-size: 14px;
+}
+.review-queue,
+.proposal-source {
+  padding: 0;
+}
+.proposal-diff {
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+.proposal-source pre {
+  max-height: 420px;
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  .run-board,
+  .wiki-layout,
+  .terminal-layout,
+  .bd .editor-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wiki-list {
+    max-height: 145px;
+  }
+  .bd .editor-board .dag-scroll {
+    min-height: 220px;
+  }
+  .cmd-buffer {
+    flex: auto;
+  }
+}
+@media (max-width: 540px) {
+  .bd .durations button.time-label {
+    grid-template-columns: 8px 1fr auto;
+  }
+  .measure {
+    grid-row: 2;
+    grid-column: 2/-1;
+  }
+  .cmd-line {
+    flex-wrap: wrap;
+  }
+  .prompt {
+    max-width: 100%;
+  }
+  .cmd-line input {
+    flex: 1 1 100%;
+  }
+  .cmd-reference {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wiki-index,
+  .wiki-main,
+  .terminal-tools {
+    padding: 12px;
+  }
+}
+.cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cfg-grid label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cfg-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+.cfg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+.cfg-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #36b471;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .cfg-grid,
+  .cfg-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

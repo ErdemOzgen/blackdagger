@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React from 'react';
 import { Button, Stack } from '@mui/material';
 import { AppBarContext } from '../../contexts/AppBarContext';
@@ -7,6 +8,7 @@ type Props = {
 };
 
 function DAGEditButtons({ name }: Props) {
+  const navigate = useNavigate();
   const appBarContext = React.useContext(AppBarContext);
   return (
     <Stack direction="row" spacing={1}>
@@ -16,11 +18,11 @@ function DAGEditButtons({ name }: Props) {
           if (!val) {
             return;
           }
-          if (val.indexOf(' ') != -1) {
-            alert('DAG name cannot contain space');
+          if (/[\s/\\?#]/.test(val) || /^\.+(?:\.yaml)?$/.test(val)) {
+            alert('DAG name cannot contain spaces or path separators');
             return;
           }
-          const url = `${getConfig().apiURL}/dags/${name}?remoteNode=${
+          const url = `${getConfig().apiURL}/dags/${encodeURIComponent(name)}?remoteNode=${
             appBarContext.selectedRemoteNode || 'local'
           }`;
           const resp = await fetch(url, {
@@ -34,7 +36,7 @@ function DAGEditButtons({ name }: Props) {
             }),
           });
           if (resp.ok) {
-            window.location.href = `/dags/${val}`;
+            navigate('/dags/' + encodeURIComponent(val.replace(/\.yaml$/, '')));
           } else {
             const e = await resp.text();
             alert(e);
@@ -48,7 +50,7 @@ function DAGEditButtons({ name }: Props) {
           if (!confirm('Are you sure to delete the DAG?')) {
             return;
           }
-          const url = `${getConfig().apiURL}/dags/${name}`;
+          const url = `${getConfig().apiURL}/dags/${encodeURIComponent(name)}`;
           const resp = await fetch(url, {
             method: 'DELETE',
             headers: {
@@ -56,7 +58,7 @@ function DAGEditButtons({ name }: Props) {
             },
           });
           if (resp.ok) {
-            window.location.href = '/dags/';
+            navigate('/dags/');
           } else {
             const e = await resp.text();
             alert(e);

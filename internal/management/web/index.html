@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BlackDagger · Local workspace</title>
+    <link rel="icon" href="blackdagger.png" type="image/png" />
+    <link rel="stylesheet" href="workspace.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="operations.css" />
+    <link rel="stylesheet" href="system-terminal.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body class="bd">
+    <div id="workspace"></div>
+    <dialog id="console" aria-labelledby="console-name">
+      <h2 id="console-name">Diagnostics</h2>
+      <p></p>
+      <div class="row"></div>
+      <pre aria-live="polite"></pre>
+      <button id="close">Close</button>
+    </dialog>
+  </body>
+</html>

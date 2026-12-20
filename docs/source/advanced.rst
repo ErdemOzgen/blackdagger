@@ -1,5 +1,5 @@
 Advanced Examples
-========
+=================
 
 .. contents::
     :local:
@@ -22,10 +22,10 @@ Example:
 .. code-block:: json
 
   {
-    "name": "sub_workflow"
+    "name": "sub_workflow",
     "params": "FOO=BAR",
     "outputs": {
-      "RESULT": "ok",
+      "RESULT": "ok"
     }
   }
 
@@ -45,7 +45,7 @@ You can access the output of the sub workflow using the `output` field:
         - sub workflow
 
 Command Substitution
-~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~
 Use command output in configurations:
 
 .. code-block:: yaml
@@ -57,7 +57,7 @@ Use command output in configurations:
       command: "echo hello, today is ${TODAY}"
 
 Lifecycle Hooks
-~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~
 React to DAG state changes:
 
 .. code-block:: yaml
@@ -76,7 +76,7 @@ React to DAG state changes:
       command: echo hello
 
 Repeat Steps
-~~~~~~~~~~
+~~~~~~~~~~~~
 Execute steps periodically:
 
 .. code-block:: yaml

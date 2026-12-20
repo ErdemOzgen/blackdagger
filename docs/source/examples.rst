@@ -6,6 +6,10 @@ Examples
 .. contents::
     :local:
 
+These examples use the classic DAG engine. External examples require
+separate services or tools. For a self-contained offline exercise, see
+:doc:`quickstart` and :doc:`components/blackdagger-yamls`.
+
 Hello World
 ------------
 
@@ -45,7 +49,6 @@ Conditional Steps
         - condition: "$1"
           expected: bar
 
-.. image:: https://raw.githubusercontent.com/ErdemOzgen/blackdagger/main/examples/images/conditional.png
 
 
 File Output
@@ -80,16 +83,17 @@ Running a Docker Container
 .. code-block:: yaml
 
   steps:
-    - name: deno_hello_world
-      executor: 
+    - name: local-example
+      executor:
         type: docker
         config:
-          image: "denoland/deno:1.10.3"
-          host:
-            autoRemove: true
-      command: run https://examples.deno.land/hello-world.ts
+          image: "local/example:reviewed"
+          pull: false
+          autoRemove: true
+      command: echo hello
 
-See :ref:`docker executor` for more details.
+This requires a previously reviewed local image that supplies ``echo``.
+See :ref:`docker executor` for the classic Docker settings.
 
 Sending HTTP Requests
 ---------------------
@@ -99,7 +103,7 @@ Sending HTTP Requests
   steps:
     - name: get fake json data
       executor: http
-      command: GET https://jsonplaceholder.typicode.com/comments
+      command: GET https://service.example.invalid/comments
       script: |
         {
           "timeout": 10,
@@ -293,7 +297,6 @@ Expected Output:
 Sending Email Notifications
 ---------------------------
 
-.. image:: https://raw.githubusercontent.com/ErdemOzgen/blackdagger/main/examples/images/email.png
 
 .. code-block:: yaml
 
@@ -306,20 +309,20 @@ Sending Email Notifications
     success: true
 
   smtp:
-    host: "smtp.foo.bar"
+    host: "smtp.example.invalid"
     port: "587"
     username: "<username>"
     password: "<password>"
   errorMail:
-    from: "foo@bar.com"
-    to: "foo@bar.com"
+    from: "ops@example.invalid"
+    to: "ops@example.invalid"
     prefix: "[Error]"
-    attachLogs: true
+    attachLogs: false
   infoMail:
-    from: "foo@bar.com"
-    to: "foo@bar.com"
+    from: "ops@example.invalid"
+    to: "ops@example.invalid"
     prefix: "[Info]"
-    attachLogs: true
+    attachLogs: false
 
 
 Sending Email
@@ -328,7 +331,7 @@ Sending Email
 .. code-block:: yaml
 
   smtp:
-    host: "smtp.foo.bar"
+    host: "smtp.example.invalid"
     port: "587"
     username: "<username>"
     password: "<password>"
@@ -409,8 +412,4 @@ the local monitor endpoint.
 
   steps:
     - name: scrape_prometheus_metrics
-      command: curl
-      args:
-        - -fsS
-        - http://127.0.0.1:8091/log-forwarding/metrics/prometheus
-
+      command: curl -fsS http://127.0.0.1:8091/log-forwarding/metrics/prometheus

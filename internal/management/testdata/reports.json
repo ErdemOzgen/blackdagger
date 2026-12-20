@@ -1,0 +1,12 @@
+{
+  "project": "Alpha",
+  "baseline": {"id": "B-01", "partial": false, "items": [
+    {"id": "F-01", "rule": "DOC-01", "location": "section-a"},
+    {"id": "F-02", "rule": "DOC-02", "location": "section-b"}
+  ]},
+  "current": {"id": "C-01", "partial": true, "items": [
+    {"id": "F-02", "rule": "DOC-02", "location": "section-b"},
+    {"id": "F-03", "rule": "DOC-03", "location": "section-c"}
+  ]},
+  "expected": {"new": ["F-03"], "continuing": ["F-02"], "unresolved": ["F-01"], "closed": []}
+}

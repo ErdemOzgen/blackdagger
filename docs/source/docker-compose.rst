@@ -1,48 +1,30 @@
-Using Docker Compose
-===================================
+Local Docker Compose
+====================
 
-To automate workflows based on cron expressions, it is necessary to run both the ui server and scheduler process. Here is an example `docker-compose.yml` setup for running blackdagger using Docker Compose.
+The supported Compose profile starts the management application. It publishes
+the UI at ``127.0.0.1:8080`` and stores the workspace in a named volume mounted
+at ``/data``. The container runs as UID and GID 65532, drops all capabilities
+and uses a read-only root filesystem.
 
-.. code-block:: yaml
+Prepare the local Linux binary using :doc:`docker`. Provision a private
+``access.local`` file in the selected checkout with an independently generated
+high-entropy access secret of at least 32 characters. Keep it outside images,
+source control and screenshots. Compose mounts the file at runtime. Check that
+the container user can read it before starting.
 
-    version: "3.9"
-    services:
+.. code-block:: console
 
-      # init container updates permission
-      init:
-        image: "ErdemOzgen/blackdagger:latest"
-        user: root
-        volumes:
-          - blackdagger:/home/blackdagger/.config/blackdagger
-        command: chown -R blackdagger /home/blackdagger/.config/blackdagger/
+   $ docker compose config --quiet
+   $ docker compose build
+   $ docker compose up --pull never
 
-      # ui server process
-      server:
-        image: "ErdemOzgen/blackdagger:latest"
-        environment:
-          - blackdagger_PORT=8080
-          - blackdagger_DAGS=/home/blackdagger/.config/blackdagger/dags
-        restart: unless-stopped
-        ports:
-          - "8080:8080"
-        volumes:
-          - blackdagger:/home/blackdagger/.config/blackdagger
-          - ./dags/:/home/blackdagger/.config/blackdagger/dags
-        depends_on:
-          - init
+Use the loopback address and provide the local access secret at the Basic
+authentication prompt. Keep this single-user instance private. There is no
+shared terminal, SSH service, Docker socket or remote package pull in the default
+profile. The browser companion is optional and installed separately.
 
-      # scheduler process
-      scheduler:
-        image: "erdemozgen/blackdagger:latest"
-        environment:
-          - blackdagger_DAGS=/home/blackdagger/.config/blackdagger/dags
-        restart: unless-stopped
-        volumes:
-          - blackdagger:/home/blackdagger/.config/blackdagger
-          - ./dags/:/home/blackdagger/.config/blackdagger/dags
-        command: blackdagger scheduler
-        depends_on:
-          - init
-
-    volumes:
-      blackdagger: {}
+Stop the project with ``docker compose down``. Preserve the named volume.
+Use a separate test volume when verifying :doc:`components/verification`.
+The :doc:`components/blackcart` checkout uses the same management layout.
+For embedded GoTTY output, see the optional override in
+:doc:`components/system-terminal`.

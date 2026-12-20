@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Reports demo</title
+  ><link rel="icon" href="blackdagger.png" type="image/png" />
+  <link rel="stylesheet" href="workspace.css" />
+  <script type="module" src="demo.js"></script>
+  <body class="bd">
+    <div id="workspace"></div>
+    <div id="demo-content" class="bd-overview">
+      <h1>Monthly overview</h1>
+      <section class="card">
+        <div class="row">
+          <button id="reports-tab">Reports</button
+          ><label
+            >Period<select id="period" disabled>
+              <option value="">Select a period</option>
+              <option value="this-month">This month</option>
+            </select></label
+          >
+        </div>
+        <table id="summary-table" hidden>
+          <caption>
+            Summary
+          </caption>
+          <tr>
+            <th>Period</th>
+            <th>Reports</th>
+          </tr>
+          <tr>
+            <td>This month</td>
+            <td>3</td>
+          </tr>
+        </table>
+        <p id="counts">No actions yet</p>
+      </section>
+    </div>
+  </body>
+</html>

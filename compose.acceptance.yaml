@@ -1,0 +1,30 @@
+services:
+  acceptance:
+    image: ${QA_IMAGE:-local/blackdagger-acceptance:pw-1.66.1}
+    pull_policy: never
+    network_mode: none
+    user: "${QA_UID:-65532}:${QA_GID:-65532}"
+    working_dir: /suite
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 3g
+    shm_size: 512m
+    environment:
+      TZ: UTC
+      HOME: /tmp
+      TMPDIR: /scratch
+      PYTHONDONTWRITEBYTECODE: "1"
+    tmpfs:
+      - /scratch:rw,nosuid,nodev,size=1024m,mode=1777
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+    volumes:
+      - ./blackdagger-linux:/suite/blackdagger/bin/management:ro
+      - ./acceptance:/suite/blackdagger/acceptance:ro
+      - ../blackcart/inventory.json:/suite/blackcart/inventory.json:ro
+      - ../plan:/suite/plan:ro
+      - ../blackdagger-web-kit/dist/companion.zip:/suite/blackdagger-web-kit/dist/companion.zip:ro
+      - ${QA_OUT:-../artifacts/docker}:/suite/artifacts:rw
+    command: ["node", "blackdagger/acceptance/run.cjs", "${QA_RUN:-QA-0000}"]

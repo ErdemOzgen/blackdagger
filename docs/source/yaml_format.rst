@@ -3,13 +3,21 @@
 YAML Format
 ============
 
+This page covers **classic DAG files** for Linux and macOS. For the
+portable editor, see :doc:`components/blackdagger-yamls`. Classic ``run``
+selects a sub-workflow. Portable structured steps use ``action`` and
+``with``. Check the edition before moving a definition.
+
+See :doc:`roadmap_features/03_imports` for nested classic imports and
+:doc:`roadmap_features/04_lifecycle_callbacks` for lifecycle callbacks.
+
 .. contents::
     :local:
 
 All Available Fields for DAGs
 -------------------------------
 
-This section provides a comprehensive list of available fields that can be used to configure DAGs and their steps in detail. Each field serves a specific purpose, enabling granular control over how the DAG runs. The fields include:
+Use these fields at the top level of a classic workflow.
 
 - ``name``: The name of the DAG, which is optional. The default name is the name of the file.
 - ``description``: A brief description of the DAG.
@@ -18,7 +26,10 @@ This section provides a comprehensive list of available fields that can be used 
 - ``group``: The group name to organize DAGs, which is optional.
 - ``tags``: Free tags that can be used to categorize DAGs, separated by commas.
 - ``env``: Environment variables that can be accessed by the DAG and its steps.
-- ``logDir``: The directory where the standard output is written. The default value is ``${BLACKDAGGER_HOME}/logs/dags``.
+- ``logDir`` overrides the workflow log directory. See :doc:`config` for the active layout.
+- ``timeoutSec`` sets the workflow timeout in seconds.
+- ``functions`` defines reusable commands for steps using ``call``.
+- ``smtp``, ``errorMail`` and ``infoMail`` supply the :doc:`email` settings.
 - ``restartWaitSec``: The number of seconds to wait after the DAG process stops before restarting it.
 - ``histRetentionDays``: The number of days to retain execution history (not for log files).
 - ``delaySec``: The interval time in seconds between steps.
@@ -30,50 +41,55 @@ This section provides a comprehensive list of available fields that can be used 
 - ``handlerOn``: The command to execute when a DAG or step succeeds, fails, cancels, or exits.
 - ``steps``: A list of steps to execute in the DAG.
 
-In addition, a global configuration file, ``$BLACKDAGGER_HOME/config.yaml``, can be used to gather common settings, such as ``logDir`` or ``env``.
+The classic server reads ``config.yaml``. Use ``base.yaml`` for shared
+DAG defaults, such as a log directory or environment. See :doc:`config`
+for the home, legacy and XDG layouts. For concurrency within one DAG,
+see :doc:`roadmap_features/07_parallel_same_dag`.
 
-Note: If ``BLACKDAGGER_HOME`` environment variable is not set, the default path is ``$HOME/.config/blackdagger/config.yaml``.
-
-Example: 
+The following example combines the workflow fields.
 
 .. code-block:: yaml
 
     name: DAG name
-    description: run a DAG               
-    schedule: "0 * * * *"                
-    group: DailyJobs                     
-    tags: example                        
-    env:                                 
+    description: run a DAG
+    schedule: "0 * * * *"
+    group: DailyJobs
+    tags: example
+    env:
       - LOG_DIR: ${HOME}/logs
       - PATH: /usr/local/bin:${PATH}
-    logDir: ${LOG_DIR}                   
-    restartWaitSec: 60                   
-    histRetentionDays: 3                 
-    delaySec: 1                          
-    maxActiveRuns: 1                     
-    params: param1 param2                
-    preconditions:                       
-      - condition: "`echo $2`"           
-        expected: "param2"               
+    logDir: ${LOG_DIR}
+    restartWaitSec: 60
+    histRetentionDays: 3
+    delaySec: 1
+    maxActiveRuns: 1
+    params: param1 param2
+    preconditions:
+      - condition: "`echo $2`"
+        expected: "param2"
     mailOn:
-      failure: true                      
-      success: true                      
-    MaxCleanUpTimeSec: 300               
-    handlerOn:                           
+      failure: true
+      success: true
+    MaxCleanUpTimeSec: 300
+    handlerOn:
       success:
-        command: "echo succeed"          
+        command: "echo succeed"
       failure:
-        command: "echo failed"           
+        command: "echo failed"
       cancel:
-        command: "echo canceled"         
+        command: "echo canceled"
       exit:
-        command: "echo finished"         
+        command: "echo finished"
+    steps:
+      - name: example
+        command: echo ready
 
 
 All Available Fields for Steps
 --------------------------------
 
-Each step can have its own set of configurations, including:
+Choose a command, script, function call or sub-workflow, then specify its
+dependencies and completion policy.
 
 - ``name``: The name of the step.
 - ``description``: A brief description of the step.
@@ -84,7 +100,10 @@ Each step can have its own set of configurations, including:
 - ``output``: The variable to which the result is written.
 - ``script``: The script to execute.
 - ``signalOnStop``: The signal name (e.g., ``SIGINT``) to be sent when the process is stopped.
-- ``mailOn``: Whether to send an email notification when the step fails or succeeds.
+- ``mailOnError`` enables a failure notification for this step.
+- ``stderr`` sends standard error to the specified file.
+- ``call`` invokes a named function with its argument map.
+- ``run`` selects a child DAG. Pass child parameters with ``params``.
 - ``continueOn``: Whether to continue to the next step, regardless of whether the step failed or not or the preconditions are met or not.
 - ``retryPolicy``: The retry policy for the step.
 - ``repeatPolicy``: The repeat policy for the step.
@@ -96,32 +115,32 @@ Example:
 .. code-block:: yaml
 
     steps:
-      - name: some task                  
-        description: some task           
-        dir: ${HOME}/logs                
-        command: bash                    
+      - name: prepare
+        command: echo ready
+      - name: some task
+        description: some task
+        dir: ${HOME}/logs
+        command: bash
         stdout: /tmp/outfile
         output: RESULT_VARIABLE
         script: |
           echo "any script"
-        signalOnStop: "SIGINT"           
-        mailOn:
-          failure: true                  
-          success: true                  
+        signalOnStop: "SIGINT"
+        mailOnError: false
         continueOn:
-          failure: true                  
-          skipped: true                  
-        retryPolicy:                     
-          limit: 2                       
-          intervalSec: 5                 
-        repeatPolicy:                    
-          repeat: true                   
-          intervalSec: 60                
-        preconditions:                   
-          - condition: "`echo $1`"       
+          failure: true
+          skipped: true
+        retryPolicy:
+          limit: 2
+          intervalSec: 5
+        repeatPolicy:
+          repeat: true
+          intervalSec: 60
+        preconditions:
+          - condition: "`echo $1`"
             expected: "param1"
         depends:
-          -  some task name step          
+          - prepare
 
 Minimal DAG Definition
 -----------------------
@@ -228,7 +247,7 @@ You can define environment variables and refer to them using the ``env`` field.
 
   env:
     - SOME_DIR: ${HOME}/batch
-    - SOME_FILE: ${SOME_DIR}/some_file 
+    - SOME_FILE: ${SOME_DIR}/some_file
   steps:
     - name: some task in some dir
       dir: ${SOME_DIR}
@@ -431,4 +450,3 @@ You can use the `schedule` field to schedule a DAG with Cron expression.
       command: job.sh
 
 See :ref:`scheduler configuration` for more details.
-

@@ -65,6 +65,6 @@ func bindServerCommandFlags(cmd *cobra.Command) {
 	cmd.Flags().StringP(
 		"dags", "d", "", "location of DAG files (default is $HOME/.config/blackdagger/dags)",
 	)
-	cmd.Flags().StringP("host", "s", "", "server host (default is localhost)")
+	cmd.Flags().StringP("host", "s", "", "server host (default is 127.0.0.1, external hosts require authentication)")
 	cmd.Flags().StringP("port", "p", "", "server port (default is 8080)")
 }

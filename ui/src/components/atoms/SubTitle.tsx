@@ -12,8 +12,8 @@ export default function SubTitle(props: SubTitleProps) {
       variant="h6"
       gutterBottom
       sx={{
-        fontWeight: '800',
-        color: '#FFFEFE',
+        fontWeight: '700',
+        color: 'text.primary',
       }}
     >
       {props.children}

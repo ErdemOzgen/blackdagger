@@ -21,15 +21,17 @@ func New(cfg *config.Config, lg logger.Logger, cli client.Client) *server.Server
 	))
 
 	serverParams := server.NewServerArgs{
-		Host:        cfg.Host,
-		Port:        cfg.Port,
-		TLS:         cfg.TLS,
-		Logger:      lg,
-		Handlers:    hs,
-		AssetsFS:    assetsFS,
-		NavbarColor: cfg.NavbarColor,
-		NavbarTitle: cfg.NavbarTitle,
-		APIBaseURL:  cfg.APIBaseURL,
+		Host:         cfg.Host,
+		BasePath:     cfg.BasePath,
+		Port:         cfg.Port,
+		TLS:          cfg.TLS,
+		Logger:       lg,
+		Handlers:     hs,
+		AssetsFS:     assetsFS,
+		NavbarColor:  cfg.NavbarColor,
+		NavbarTitle:  cfg.NavbarTitle,
+		APIBaseURL:   cfg.APIBaseURL,
+		AdminLogsDir: cfg.AdminLogsDir,
 	}
 
 	// NEW: Add remote nodes to the server configuration

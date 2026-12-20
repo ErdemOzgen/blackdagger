@@ -1,5 +1,5 @@
 Feature 02: Executor Test Coverage
-=================================
+==================================
 
 Executor coverage was expanded with targeted regression tests.
 

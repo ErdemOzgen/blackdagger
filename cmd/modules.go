@@ -84,10 +84,11 @@ func newLogForwarding(cfg *config.Config, lg logger.Logger) (logforward.Sink, bo
 			cfg.LogForwarding.Headers,
 		)
 		asyncOptions := logforward.AsyncOptions{
-			QueueSize:      cfg.LogForwarding.QueueSize,
-			MaxRetries:     cfg.LogForwarding.MaxRetries,
-			InitialBackoff: time.Duration(cfg.LogForwarding.InitialBackoffMS) * time.Millisecond,
-			MaxBackoff:     time.Duration(cfg.LogForwarding.MaxBackoffMS) * time.Millisecond,
+			SourcesDirectory: cfg.LogForwarding.SourcesDirectory,
+			QueueSize:        cfg.LogForwarding.QueueSize,
+			MaxRetries:       cfg.LogForwarding.MaxRetries,
+			InitialBackoff:   time.Duration(cfg.LogForwarding.InitialBackoffMS) * time.Millisecond,
+			MaxBackoff:       time.Duration(cfg.LogForwarding.MaxBackoffMS) * time.Millisecond,
 		}
 		if lg != nil {
 			asyncOptions.Logger = lg.WithGroup("log_forwarding")
@@ -102,6 +103,7 @@ func newLogForwarding(cfg *config.Config, lg logger.Logger) (logforward.Sink, bo
 				BasePath: cfg.LogForwarding.MonitorBasePath,
 			})
 			if err != nil {
+				_ = asyncSink.Close(context.Background())
 				return nil, false, fmt.Errorf("failed to start log forwarding monitor: %w", err)
 			}
 			if lg != nil {

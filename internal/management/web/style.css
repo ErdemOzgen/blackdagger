@@ -1,0 +1,246 @@
+.grid,
+.split {
+  display: grid;
+  gap: 18px;
+}
+.split {
+  grid-template-columns: 1.23fr 1fr;
+  align-items: start;
+}
+.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.grid .card {
+  grid-template-rows: auto auto 1fr auto;
+  gap: 9px;
+  padding: 18px;
+}
+.grid p {
+  font-size: 14px;
+}
+.grid button {
+  color: var(--accent);
+  padding: 6px 12px;
+  min-height: 36px;
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.filters a {
+  padding: 8px 14px;
+  border-radius: 4px;
+  text-transform: capitalize;
+  color: var(--muted);
+  background: var(--control);
+}
+.filters a[aria-current] {
+  background: #474747;
+  color: white;
+}
+.split textarea {
+  width: 100%;
+  min-height: 18rem;
+  height: clamp(18rem, 45vh, 36rem);
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+.graph {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  align-content: center;
+  min-height: 467px;
+  border-radius: 4px;
+  background: radial-gradient(#3a3a3a 1px, transparent 1px) 0 0/16px 16px
+    #171717;
+}
+.node {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #515151;
+  border-left: 4px solid var(--accent);
+  background: var(--paper);
+  border-radius: 4px;
+  padding: 15px;
+  width: 78%;
+  box-shadow: 0 4px 14px #0004;
+}
+.node small {
+  margin-left: auto;
+  color: var(--accent);
+}
+.graph span {
+  background: #171717;
+}
+.node svg {
+  color: var(--accent);
+}
+dialog:not([open]) {
+  display: none;
+}
+dialog {
+  max-width: min(660px, 94%);
+  width: 100%;
+  padding: 28px;
+  gap: 22px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #0009;
+  backdrop-filter: blur(3px);
+}
+dialog #close {
+  justify-self: end;
+}
+[data-page='analysis'] [data-task] {
+  margin-left: 24px;
+  position: relative;
+  padding: 16px 20px;
+  gap: 6px;
+  border-left: 4px solid #999;
+}
+[data-task] strong {
+  text-transform: capitalize;
+}
+[data-task]::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: -23px;
+  bottom: 50%;
+  width: 20px;
+  border: solid #515151;
+  border-width: 0 0 2px 2px;
+  border-radius: 0 0 0 8px;
+}
+[data-page='analysis'] .row,
+[data-page='reports'] > .row {
+  align-items: end;
+}
+[data-page='analysis'] input {
+  width: 120px;
+}
+[data-page='sources'] > .row {
+  background: var(--paper);
+  border-radius: 4px;
+  justify-content: space-between;
+  padding: 15px 22px;
+  border: 1px solid var(--line);
+}
+[data-page='inventory'] p:empty {
+  display: none;
+}
+[data-page='reports'] .split > .card > .row {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+[data-page='reports'] pre {
+  font-size: 13px;
+}
+.connections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 20px;
+}
+.connections .card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.connections .controls {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.connections p,
+.connections li,
+.connections .muted {
+  font-size: 14px;
+}
+.connections pre {
+  min-height: 0;
+  padding: 15px;
+  font-size: 13px;
+}
+.connections .grant-count {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--control);
+  border-radius: 4px;
+  padding: 12px 16px;
+}
+.grant-count strong {
+  font-size: 24px;
+}
+.connections ol {
+  padding-left: 22px;
+  margin: 0;
+}
+.connections li {
+  padding-left: 5px;
+  margin-bottom: 8px;
+}
+.connections li::marker {
+  font-weight: bold;
+  color: var(--accent);
+}
+.connections summary {
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+}
+.connections output:empty {
+  display: none;
+}
+.connections output {
+  font: 600 16px/1.5 monospace;
+  user-select: all;
+  letter-spacing: 1px;
+}
+.tool-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tool-names code {
+  max-width: 100%;
+  line-height: 20px;
+  scroll-margin-block: 12px;
+  background: var(--control);
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+@media print {
+  .connections output {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .graph {
+    min-height: 240px;
+  }
+}
+@media (max-width: 680px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}

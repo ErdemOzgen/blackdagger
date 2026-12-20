@@ -484,13 +484,14 @@ function DAGTable({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'start',
-          alignContent: 'flex-center',
+          flexWrap: 'wrap',
+          gap: 2,
         }}
       >
         <TextField
           label="Search Text"
           size="small"
-          variant="filled"
+          variant="outlined"
           InputProps={{
             value: searchText,
             onChange: (e) => {
@@ -523,14 +524,17 @@ function DAGTable({
             handleSearchTagChange(v);
           }}
           renderInput={(params) => (
-            <TextField {...params} variant="filled" label="Search Tag" />
+            <TextField {...params} variant="outlined" label="Search Tag" />
           )}
-          sx={{ width: '300px', ml: 2 }}
+          sx={{ width: 'min(100%,300px)' }}
         />
       </Stack>
       <Box
         sx={{
-          border: '1px solid #e0e0e0',
+          border: '1px solid #474747',
+          borderRadius: '4px',
+          overflowX: 'auto',
+          bgcolor: 'background.paper',
           mt: 2,
         }}
       >
@@ -602,10 +606,7 @@ function DAGTable({
           </TableHead>
           <TableBody>
             {instance.getRowModel().rows.map((row) => (
-              <StyledTableRow
-                key={row.id}
-                style={{ height: '44px', backgroundColor: '#212121' }}
-              >
+              <StyledTableRow key={row.id} style={{ height: '44px' }}>
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
@@ -616,7 +617,7 @@ function DAGTable({
                           : '6px 16px',
                       backgroundColor:
                         row.original!.Type == DAGDataType.Group
-                          ? '#d4daed'
+                          ? '#303030'
                           : undefined,
                     }}
                     width={cell.column.id == 'Expand' ? '44px' : undefined}

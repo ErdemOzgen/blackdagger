@@ -23,6 +23,7 @@ type Scheduler struct {
 	logDir      string
 	stop        chan struct{}
 	running     atomic.Bool
+	launches    launchGuard
 	logger      logger.Logger
 }
 
@@ -128,7 +129,9 @@ func (s *Scheduler) Start(ctx context.Context) error {
 	done := make(chan any)
 	defer close(done)
 
+	s.running.Store(true)
 	s.entryReader.Start(done)
+	defer signal.Stop(sig)
 
 	signal.Notify(
 		sig, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT,
@@ -155,7 +158,6 @@ func (s *Scheduler) start() {
 	t := now().Truncate(time.Minute)
 	timer := time.NewTimer(0)
 
-	s.running.Store(true)
 	for {
 		select {
 		case <-timer.C:
@@ -164,9 +166,7 @@ func (s *Scheduler) start() {
 			_ = timer.Stop()
 			timer.Reset(t.Sub(now()))
 		case <-s.stop:
-			if !timer.Stop() {
-				<-timer.C
-			}
+			timer.Stop()
 			return
 		}
 	}
@@ -187,6 +187,16 @@ func (s *Scheduler) run(now time.Time) {
 			break
 		}
 		go func(e *entry) {
+			if e.Job != nil && e.EntryType == entryTypeStart {
+				if d := e.Job.GetDAG(); d != nil && d.Location != "" {
+					reason := s.launches.begin(d.Location, e.Next)
+					if reason != "" {
+						s.logger.Info("Launch skipped", "reason", reason)
+						return
+					}
+					defer s.launches.finish(d.Location)
+				}
+			}
 			if err := e.Invoke(); err != nil {
 				if errors.Is(err, errJobFinished) {
 					s.logger.Info("Workflow is already finished", "workflow", e.Job)
@@ -205,18 +215,24 @@ func (s *Scheduler) run(now time.Time) {
 	}
 }
 
-func (*Scheduler) nextTick(now time.Time) time.Time {
-	return now.Add(time.Minute).Truncate(time.Second * 60)
+func (s *Scheduler) nextTick(now time.Time) time.Time {
+	next := now.Add(time.Minute).Truncate(time.Minute)
+	_, before := now.Zone()
+	_, after := next.Zone()
+	if after > before && s.logger != nil {
+		s.logger.Info("Schedule gap", "reason", "NONEXISTENT_LOCAL_TIME", "seconds", after-before)
+	}
+	return next
 }
 
 func (s *Scheduler) Stop() {
-	if !s.running.Load() {
+	if !s.running.Swap(false) {
 		return
 	}
 	if s.stop != nil {
 		close(s.stop)
 	}
-	s.running.Store(false)
+
 	s.logger.Info("Scheduler stopped")
 }
 

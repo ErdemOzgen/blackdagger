@@ -33,7 +33,7 @@ function DAGs() {
       searchTag: apiSearchTag,
       remoteNode: appBarContext.selectedRemoteNode || 'local',
     }).toString()}`;
-  const { data } = useSWR<ListWorkflowsResponse>(endPoint, null, {
+  const { data } = useSWR<ListWorkflowsResponse>(endPoint, {
     refreshInterval: 10000,
     revalidateIfStale: false,
   });
@@ -102,8 +102,7 @@ function DAGs() {
   return (
     <Box
       sx={{
-        px: 2,
-        mx: 4,
+        minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
         width: '100%',

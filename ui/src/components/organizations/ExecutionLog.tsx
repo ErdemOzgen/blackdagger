@@ -26,17 +26,18 @@ function ExecutionLog({ log }: Props) {
 
   if (!log) return <LoadingIndicator />;
 
+  const masked = log.Content.replace(/(?:QA_PRIVATE_\d+|(?:password|token|secret|authorization)\s*[:=].*)/gi, '[masked]');
   const filteredContent = searchTerm
-    ? log.Content.split('\n')
+    ? masked.split('\n')
         .filter((line: string) =>
           line.toLowerCase().includes(searchTerm.toLowerCase())
         )
         .join('\n')
-    : log.Content;
+    : masked;
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(log.Content);
+      await navigator.clipboard.writeText(filteredContent);
     } catch (err) {
       console.error('Failed to copy log output:', err);
     }
@@ -101,8 +102,8 @@ function ExecutionLog({ log }: Props) {
           }}
         />
 
-        <Tooltip title="Copy full log to clipboard">
-          <IconButton onClick={handleCopy}>
+        <Tooltip title="Copy visible lines to clipboard">
+          <IconButton aria-label="Copy visible lines" onClick={handleCopy}>
             <ContentCopy fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -123,10 +124,9 @@ function ExecutionLog({ log }: Props) {
           wordBreak: 'break-word',
           border: `1px solid ${theme.palette.divider}`,
         }}
-        dangerouslySetInnerHTML={{
-          __html: filteredContent || '<No log output>',
-        }}
-      />
+      >
+        {filteredContent || '<No log output>'}
+      </BorderedBox>
     </Box>
   );
 }

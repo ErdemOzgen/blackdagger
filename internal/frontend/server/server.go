@@ -4,13 +4,17 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
+	"time"
 
 	"github.com/ErdemOzgen/blackdagger/internal/config"
 	"github.com/ErdemOzgen/blackdagger/internal/frontend/gen/restapi"
+	"github.com/ErdemOzgen/blackdagger/internal/gottyview"
 	"github.com/ErdemOzgen/blackdagger/internal/logger"
 	"github.com/go-openapi/loads"
 	flags "github.com/jessevdk/go-flags"
@@ -22,28 +26,35 @@ import (
 )
 
 type Server struct {
-	funcsConfig funcsConfig
-	host        string
-	port        int
-	basicAuth   *BasicAuth
-	authToken   *AuthToken
-	tls         *config.TLS
-	logger      logger.Logger
-	server      *restapi.Server
-	handlers    []Handler
-	assets      fs.FS
+	systemTerminal bool
+	started        time.Time
+	funcsConfig    funcsConfig
+	host           string
+	port           int
+	basicAuth      *BasicAuth
+	adminAuth      *BasicAuth
+	adminLogsDir   string
+	auditMu        sync.Mutex
+	authToken      *AuthToken
+	tls            *config.TLS
+	logger         logger.Logger
+	server         *restapi.Server
+	handlers       []Handler
+	assets         fs.FS
 }
 
 type NewServerArgs struct {
-	Host      string
-	Port      int
-	BasicAuth *BasicAuth
-	AuthToken *AuthToken
-	TLS       *config.TLS
-	Logger    logger.Logger
-	Handlers  []Handler
-	AssetsFS  fs.FS
-	BasePath  string
+	Host         string
+	Port         int
+	BasicAuth    *BasicAuth
+	AdminAuth    *BasicAuth
+	AdminLogsDir string
+	AuthToken    *AuthToken
+	TLS          *config.TLS
+	Logger       logger.Logger
+	Handlers     []Handler
+	AssetsFS     fs.FS
+	BasePath     string
 
 	// Configuration for the frontend
 	NavbarColor string
@@ -66,15 +77,23 @@ type Handler interface {
 }
 
 func New(params NewServerArgs) *Server {
+	adminAuth := params.AdminAuth
+	if adminAuth == nil {
+		if u, p := os.Getenv("BLACKDAGGER_ADMIN_USERNAME"), os.Getenv("BLACKDAGGER_ADMIN_PASSWORD"); u != "" && p != "" {
+			adminAuth = &BasicAuth{Username: u, Password: p}
+		}
+	}
 	return &Server{
-		host:      params.Host,
-		port:      params.Port,
-		basicAuth: params.BasicAuth,
-		authToken: params.AuthToken,
-		tls:       params.TLS,
-		logger:    params.Logger,
-		handlers:  params.Handlers,
-		assets:    params.AssetsFS,
+		host:         params.Host,
+		port:         params.Port,
+		basicAuth:    params.BasicAuth,
+		adminAuth:    adminAuth,
+		adminLogsDir: params.AdminLogsDir,
+		authToken:    params.AuthToken,
+		tls:          params.TLS,
+		logger:       params.Logger,
+		handlers:     params.Handlers,
+		assets:       params.AssetsFS,
 		funcsConfig: funcsConfig{
 			NavbarColor: params.NavbarColor,
 			NavbarTitle: params.NavbarTitle,
@@ -95,7 +114,18 @@ func (svr *Server) Shutdown() {
 	}
 }
 
-func (svr *Server) Serve(ctx context.Context) (err error) {
+func (svr *Server) Serve(ctx context.Context) error { return svr.ServeReady(ctx, nil) }
+func (svr *Server) ServeReady(ctx context.Context, ready func(context.Context)) error {
+	if svr.host == "localhost" {
+		svr.host = "127.0.0.1"
+	}
+	if (svr.basicAuth != nil && (svr.basicAuth.Username == "" || svr.basicAuth.Password == "")) || (svr.authToken != nil && svr.authToken.Token == "") || (!net.ParseIP(svr.host).IsLoopback() && svr.authToken == nil && svr.basicAuth == nil) {
+		return errors.New("non-loopback or incomplete authentication configuration")
+	}
+
+	svr.started = time.Now()
+	svr.systemTerminal = gottyview.Enabled() && (svr.adminAuth != nil || svr.basicAuth != nil) && (net.ParseIP(svr.host).IsLoopback() || svr.tls != nil)
+
 	middlewareOptions := &pkgmiddleware.Options{
 		Handler:  svr.defaultRoutes(chi.NewRouter()),
 		BasePath: svr.funcsConfig.BasePath,
@@ -132,25 +162,6 @@ func (svr *Server) Serve(ctx context.Context) (err error) {
 	svr.server.Port = svr.port
 	svr.server.ConfigureAPI()
 
-	// Server run context
-	serverCtx, serverStopCtx := context.WithCancel(ctx)
-
-	// Listen for syscall signals for process to interrupt/quit
-	sig := make(chan os.Signal, 1)
-	signal.Notify(
-		sig, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT,
-	)
-	go func() {
-		<-sig
-
-		// Trigger graceful shutdown
-		err := svr.server.Shutdown()
-		if err != nil {
-			svr.logger.Error("Server shutdown", "error", err)
-		}
-		serverStopCtx()
-	}()
-
 	if svr.tls != nil {
 		svr.server.TLSCertificate = flags.Filename(svr.tls.CertFile)
 		svr.server.TLSCertificateKey = flags.Filename(svr.tls.KeyFile)
@@ -159,16 +170,18 @@ func (svr *Server) Serve(ctx context.Context) (err error) {
 		svr.server.TLSPort = svr.port
 	}
 
-	// Run the server
-	err = svr.server.Serve()
-	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		svr.logger.Error("Server error", "error", err)
+	if err := svr.server.Listen(); err != nil {
+		return err
 	}
-
-	// Wait for server context to be stopped
-	<-serverCtx.Done()
-
-	svr.logger.Info("Server stopped")
-
-	return nil
+	run, stop := signal.NotifyContext(ctx, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
+	defer stop()
+	if ready != nil {
+		ready(run)
+	}
+	go func() { <-run.Done(); svr.Shutdown() }()
+	err = svr.server.Serve()
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }

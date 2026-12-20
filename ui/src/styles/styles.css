@@ -17,42 +17,30 @@ a {
 }
 
 body {
-  font-family: 'Inter';
+  font-family: "BD Inter",Inter,sans-serif;
+  background:#171617;color:#fffefe;
 }
 
-#nav-title {
-  color: white;
-  font: 20px 'Arial';
-  font-weight: bold;
-  padding-left: 4px;
-}
-
-.MuiTableRow-root th, 
+.MuiTableRow-root th,
 .MuiTableRow-root td {
-  
-  padding: 8px;
+  padding: 10px;
   text-align: left;
-  
-  
+  color: #fffefe;
+  border-bottom: 1px solid #424242;
 }
-
-/* This style block for .MuiTableRow-root is not necessary for affecting cell borders
-and could potentially cause confusion as borders are typically not applied directly to rows for the purpose of defining cell borders.
-If you meant to define a border for the whole table, consider applying styles to the <table> element instead.
-I'll remove it to focus on cell styles: */
-
 .MuiTableRow-root th {
-  background-color: #212121; /* Specific to header cells */
-  font-weight: 500;
-  border: 1px solid #000000;
+  background: #212121;
+  color: #ddd;
+  font-weight: 600;
 }
-
-.MuiTableRow-root td {
-  color: #FFFEFE; /* Specific to data cells */
-  font-weight: 500;
+.MuiTableBody-root tr:hover {
+  background: #2b2b2b;
 }
-
-
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #ddd;
+  outline-offset: 2px;
+}
 .line-highlight {
   margin-top: 1.4em !important;
   background-color: rgba(255, 255, 0, 0.2) !important;
@@ -83,7 +71,7 @@ I'll remove it to focus on cell styles: */
   color: #4d4d4d;
 }
 .gray-90 {
-  color: #FFFEFE;
+  color: #ddd;
 }
 .gray-100 {
   color: #000000;

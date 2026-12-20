@@ -14,8 +14,8 @@ export default function Title({ children, variant = 'h4' }: TitleProps) {
       variant={variant}
       gutterBottom
       sx={{
-        fontWeight: '800',
-        color: '#FFFEFE',
+        fontWeight: '700',
+        color: 'text.primary',
       }}
     >
       {children}

@@ -1,108 +1,62 @@
 Contribution Guide
 ===================
 
-We welcome contributions of any size and skill level. If you have an idea for a new feature or have found a bug, please open an issue on the GitHub repository.
+Choose the edition affected by your change. The portable management build
+embeds its own assets. The classic server embeds a separate frontend build.
+See :doc:`framework-intro` for the parts that share data and controls.
 
-Prerequisite
+Prerequisites
 -------------
 
-* `Go version 1.19 or later. <https://go.dev/doc/install>`_
-* Latest version of `Node.js <https://nodejs.org/en/download/>`_.
-* `yarn <https://yarnpkg.com/>`_ package manager.
+* The module requires Go 1.26 or later. Portable candidate builds use Go 1.27.5.
+* The classic UI uses Node.js and Yarn Classic with the repository lockfile.
+* The English manual uses Python 3.12 or newer and the pinned packages in
+  ``docs/requirements.txt``. Run ``make -C docs check`` after editing.
+* See :doc:`components/verification` for local tests, Docker isolation
+  and Windows checks.
 
-Setting up your local environment
-----------------------------------
+Portable management
+-------------------
 
-#. Clone the repository to your local machine.
-#. Navigate to the root directory of the cloned repository and build the frontend project by running the following command:
+From the repository root, run the following commands with the matching
+Go toolchain and the Python documentation environment active.
 
-   .. code-block:: sh
+.. code-block:: console
 
-      make build-ui
+   $ make management
+   $ make -C docs check-examples
 
-#. Run the following command to start the `Blackdagger` application:
+Use :doc:`quickstart` to exercise the editor in a disposable workspace.
+See :doc:`components/verification` for the application suites. A change to
+the embedded assets requires a review of the asset manifest before rebuilding.
 
-   .. code-block:: sh
+Classic development
+-------------------
 
-      go run main.go
+Use ``make build`` for the classic dashboard and CLI. This refreshes the
+embedded frontend assets. Use ``make build-ui`` to rebuild only the classic
+bundle. Run the server in a separate test environment with a dedicated
+``BLACKDAGGER_HOME``. See :doc:`cli` for the server command and
+:doc:`config` for directory selection. Run ``make test`` for the classic tests.
 
-#. Now you can change the source code and build the binary by running the following command:
+For frontend work, the ``yarn start`` command in ``ui/`` serves a development
+build on port 8081. Check the production bundle through the classic server
+before relying on API, authentication or navigation behavior.
 
-   .. code-block:: sh
+Source map
+----------
 
-      make build
-
-#. Run the following command to start the `Blackdagger` application:
-
-   .. code-block:: sh
-
-      ./bin/blackdagger
-
-Running Tests
--------------
-
-   Run the following command to run the tests:
-
-   .. code-block:: sh
-
-      make test
-
-Code Structure
----------------
-
-- ``cmd``: Contains the main application entry point.
-- ``config``: Contains simple configurations for network purposes.
-- ``docs``: Contains the documentation for the project.
-- ``examples``: Contains the example workflows.
-- ``schemas``: Contains code that determines YAML format.
-- ``scripts``: Contains scripts for download and installation of Blackdagger itself and extra utilities.
-- ``ui``: Contains frontend code for the Web UI.
-- ``internal``: Contains the internal code for the project.
-  - ``agent``: Contains the code for runnning the workflows.
-  - ``client``: Contains the actions that can be taken on the client side.
-  - ``config``: Contains the code for loading the configuration.
-  - ``constants``: Constants used in the project.
-  - ``dag``: Contains the code for parsing the workflow definition.
-  - ``frontend``: Contains the frontend setting and the connections between frontend and backend.
-  - ``logger``: Contains the code for logging functions.
-  - ``mailer``: Contains the code for mail functions.
-  - ``persistence``: Contains the code for storage and databases.
-  - ``scheduler``: Contains the code for scheduler which schedules and runs the processes in a DAG.
-  - ``sock``: Contains the code for interacting with the socket.
-  - ``test``: Contains the main tests for ``internal``.
-  - ``util``: Contains the code for utility functions.
-
-Setting up your local environment for front end development
--------------------------------------------------------------
-
-#. Clone the repository to your local machine.
-#. Navigate to the root directory of the cloned repository and build the frontend project by running the following command:
-
-   .. code-block:: sh
-
-      make build-ui
-
-#. Run the following command to start the `blackdagger` application:
-
-   .. code-block:: sh
-
-      go run main.go server
-
-#. Navigate to ``ui`` directory and run the following command to install the dependencies:
-
-   .. code-block:: sh
-
-      yarn install
-      yarn start
-
-#. Open the browser and navigate to http://localhost:8081.
-
-#. Make changes to the source code and refresh the browser to see the changes.
-
-Branches
----------
-
-* ``main``: The main branch where the source code always reflects a production-ready state.
+* ``cmd/management`` and ``internal/management`` contain the portable CLI,
+  API, workflow engine, MCP, evidence handling and embedded browser UI.
+* ``cmd``, ``internal/config``, ``internal/client`` and ``internal/frontend``
+  supply the classic CLI, settings, server actions and API. See ``ui/src``
+  for the classic React interface.
+* ``internal/dag``, ``internal/agent`` and ``internal/scheduler`` cover classic
+  parsing, execution and scheduling. ``internal/persistence`` stores classic
+  data. ``internal/logforward`` handles optional forwarding.
+* ``schemas`` and ``api.v1.yaml`` describe classic inputs and HTTP requests.
+  ``acceptance`` contains local build scripts, integration and browser checks.
+  The documentation source lives in ``docs/source``.
 
 Feature Completion Checklist
 ----------------------------

@@ -59,6 +59,7 @@ type LogForwardingConfig struct {
 	InitialBackoffMS  int               `mapstructure:"initialBackoffMS"`
 	MaxBackoffMS      int               `mapstructure:"maxBackoffMS"`
 	MonitorEnabled    bool              `mapstructure:"monitorEnabled"`
+	SourcesDirectory  string            `mapstructure:"sourcesDirectory"`
 	MonitorHost       string            `mapstructure:"monitorHost"`
 	MonitorPort       int               `mapstructure:"monitorPort"`
 	MonitorBasePath   string            `mapstructure:"monitorBasePath"`
@@ -162,7 +163,7 @@ func setupViper() error {
 	viper.SetDefault("adminLogsDir", r.adminLogsDir)
 	viper.SetDefault("baseConfig", r.baseConfigFile)
 	viper.SetDefault("latestStatusToday", true)
-	viper.SetDefault("skipInitialDAGPulls", false)
+	viper.SetDefault("skipInitialDAGPulls", true)
 	viper.SetDefault("dagRepo", "https://github.com/ErdemOzgen/blackdagger-")
 	viper.SetDefault("logForwarding.enabled", false)
 	viper.SetDefault("logForwarding.sinkType", "http")
@@ -181,7 +182,7 @@ func setupViper() error {
 	viper.SetDefault("logFormat", "text")
 
 	// Other defaults
-	viper.SetDefault("host", "0.0.0.0")
+	viper.SetDefault("host", "127.0.0.1")
 	viper.SetDefault("port", "8080")
 	viper.SetDefault("navbarTitle", "Blackdagger")
 	viper.SetDefault("apiBaseURL", "/api/v1")
@@ -257,6 +258,7 @@ func bindEnvs() {
 	_ = viper.BindEnv("logForwarding.initialBackoffMS", "BLACKDAGGER_LOG_FORWARDING_INITIAL_BACKOFF_MS")
 	_ = viper.BindEnv("logForwarding.maxBackoffMS", "BLACKDAGGER_LOG_FORWARDING_MAX_BACKOFF_MS")
 	_ = viper.BindEnv("logForwarding.monitorEnabled", "BLACKDAGGER_LOG_FORWARDING_MONITOR_ENABLED")
+	_ = viper.BindEnv("logForwarding.sourcesDirectory", "BLACKDAGGER_LOG_FORWARDING_SOURCES_DIRECTORY")
 	_ = viper.BindEnv("logForwarding.monitorHost", "BLACKDAGGER_LOG_FORWARDING_MONITOR_HOST")
 	_ = viper.BindEnv("logForwarding.monitorPort", "BLACKDAGGER_LOG_FORWARDING_MONITOR_PORT")
 	_ = viper.BindEnv("logForwarding.monitorBasePath", "BLACKDAGGER_LOG_FORWARDING_MONITOR_BASE_PATH")
