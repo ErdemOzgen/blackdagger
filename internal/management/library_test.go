@@ -11,7 +11,7 @@ import (
 func TestOfflineLibrary(t *testing.T) {
 	a, k := testApp(t)
 	rows, err := templates()
-	must(t, err == nil && len(rows) == 15)
+	must(t, err == nil && len(rows) == 30)
 	for _, role := range []string{"viewer", "extension", "mcp"} {
 		grant := a.session(role)
 		must(t, call(a, grant, "library", "").Code == 404 && call(a, grant, "create", "{}").Code == 404)
@@ -37,7 +37,7 @@ func TestOfflineLibrary(t *testing.T) {
 		must(t, run.State == "succeeded" && len(run.Output) == len(Validate(tpl.YAML).Steps))
 	}
 	doc, _ := load(a.Dir)
-	must(t, len(doc.Workflows) == 16)
+	must(t, len(doc.Workflows) == 31)
 }
 func TestCalculationLimits(t *testing.T) {
 	for _, c := range []struct {

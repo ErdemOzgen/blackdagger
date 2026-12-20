@@ -282,7 +282,7 @@ Ctrl+C exits. Restart to verify persistence. A second instance returns 4.
 Use -data "Demo Workspace" for a separate disposable workspace, -config for a custom
 blackdagger.yaml, and -port for a fixed port. For reset, stop the application and choose
 a new empty workspace. Keep any earlier synthetic data separate for rollback.
-Library offers 15 offline examples across Default, Cart and DevSecOps collections.
+Library offers 30 offline examples across Default, Cart and DevSecOps collections (10 each).
 Response times shows six samples, minimum 73 and maximum 112.
 Try Library > Change approval (or New review workflow), Start, add a decision note,
 then Approve. Inspect Step details, zoomable graph, and YAML. Open Wiki to save workflow

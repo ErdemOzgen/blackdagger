@@ -6,9 +6,9 @@ One binary. One command. Ready out of the box.
 
 **BlackDagger 3.0** ships as a single unified ``blackdagger`` binary across
 macOS, Linux, Docker, and Windows 11 x64. Run ``blackdagger start-all`` to
-launch a private local workspace with the embedded dark web UI, 15 offline
-workflow templates, folder-organized Wiki runbooks, read-only GoTTY **System
-Terminal** with dedicated administrator controls, and scoped **MCP** (17 tools)
+launch a private local workspace with the embedded dark web UI, 30 offline
+workflow templates, folder-organized Wiki runbooks, interactive Admin **Host
+Shell** + read-only GoTTY **System Terminal**, and scoped **MCP** (17 tools)
 for OpenAI Codex and Claude Code—with zero manual setup and full configuration
 control whenever you want it.
 
@@ -33,7 +33,7 @@ and :doc:`web_interface`.
      - :doc:`components/commands`, :doc:`components/api`
    * - Create, version, and debug workflows
      - :doc:`components/blackdagger-yamls` and :doc:`components/management`
-   * - Compare all 15 offline templates and 64 audited legacy files
+   * - Compare all 30 offline templates and 64 archived legacy files
      - :doc:`components/workflow-collections`
    * - Connect Codex, Claude Code, or Web Kit
      - :doc:`components/mcp` or :doc:`components/web-kit`

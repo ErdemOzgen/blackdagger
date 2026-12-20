@@ -2,7 +2,7 @@
 
 Start with [installation & zero-config launch](source/installation.rst), [your first workflow](source/quickstart.rst), and [platforms & editions](source/platforms.rst). The [system overview](source/framework-intro.rst) traces a single workflow run across the browser dashboard, Web Kit companion, unified CLI, and MCP using its project, workflow, and run IDs.
 
-Use the [verified build and feature matrix](source/components/build-matrix.rst) to match your binary digest against tested evidence. [Workflow collections](source/components/workflow-collections.rst) catalogs all 15 shipped offline templates alongside the static compatibility audit of all 64 archived legacy YAML files.
+Use the [verified build and feature matrix](source/components/build-matrix.rst) to match your binary digest against tested evidence. [Workflow collections](source/components/workflow-collections.rst) catalogs all 30 shipped offline templates alongside the static compatibility audit of all 64 archived legacy YAML files under `legacy-archive/`.
 
 ## One binary across every platform
 
@@ -20,7 +20,7 @@ Use the [verified build and feature matrix](source/components/build-matrix.rst) 
 | --- | --- |
 | Launch everything with `blackdagger start-all` or customize `blackdagger.yaml` | [Unified CLI, configuration & workflow Terminal](source/components/commands.rst) |
 | Inspect runs, paginate 101+ attempts, compare revisions, write folder Wiki runbooks | [Dashboard, runs & runbooks](source/components/management.rst) |
-| Author offline workflows using 15 templates, 16 actions, and custom wrappers | [Workflow YAML, actions & templates](source/components/blackdagger-yamls.rst) |
+| Author offline workflows using 30 templates, 16 actions, and custom wrappers | [Workflow YAML, actions & templates](source/components/blackdagger-yamls.rst) |
 | Watch live GoTTY metrics, manage admin sessions, and review security boundaries | [System Terminal & dedicated admin role](source/components/system-terminal.rst) |
 | Connect OpenAI Codex, Claude Code, or Generic MCP clients (up to 17 tools) | [Codex, Claude Code & MCP](source/components/mcp.rst) |
 | Understand API v2, single-use bootstrap unlock, config API, and pagination | [Portable API v2](source/components/api.rst) |
@@ -58,7 +58,7 @@ make -C .. blackdagger
 make check-examples
 ```
 
-To verify all 13 workspace Markdown files, local links, heading anchors, 15 library templates, and all 64 archived legacy file digests across sibling repositories:
+To verify all 13 workspace Markdown files, local links, heading anchors, 30 library templates, and all 64 archived legacy file digests across sibling repositories:
 
 ```sh
 make check-workspace

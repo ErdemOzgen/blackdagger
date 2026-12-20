@@ -1,29 +1,30 @@
 Portable workflow library
 =========================
 
-The standalone library contains **15 reviewed offline examples** across three
-collections (nine cross-edition ``executor: jq`` examples using literal integer
-arrays and six multi-action portable examples exercising state, artifacts,
-templates, typed wrapper actions and human approvals). Every example runs
-offline and requires no shell, external command, remote service or separate jq
+The standalone library contains **30 reviewed offline examples** across three
+collections (10 per collection: nine cross-edition ``executor: jq`` examples
+using literal integer arrays and twenty-one multi-action portable examples
+exercising state, artifacts, templates, typed wrapper actions, quality gates,
+SBOM/rollback checks, and human approvals). Every example runs offline and
+requires no shell, external command, remote service, or separate jq
 installation.
 
 .. list-table::
    :header-rows: 1
-   :widths: 18 44 38
+   :widths: 18 50 32
 
    * - Collection
-     - Templates
+     - Templates (10 per collection)
      - What you can check
    * - Default
-     - Daily volume, Response times, Unique visits, Config validation, Change approval
-     - Count, total, range, distinct values, config rendering and human approval gate
+     - Daily volume, Response times, Unique visits, Config validation, Change approval, Conditional routing, Step state handoff, Scoped artifact write, JSON pipeline transform, Multi-stage pipeline
+     - Counts/ranges, branching state, artifact I/O, JSON transforms, wrappers, and human approval gates
    * - Cart
-     - Inventory totals, Package sizes, Artifact versions, Release manifest report, State migration check
-     - Batch sizes, distinct version IDs, artifact read/write and state diff/list checks
+     - Inventory totals, Package sizes, Artifact versions, Release manifest report, State migration check, SBOM component check, Package signature gate, Config drift audit, Remediation plan triage, Bundle rollback drill
+     - Package sizes/versions, SBOM & signature gates, state diffs, remediation triage, and rollback drills
    * - DevSecOps
-     - Build durations, Coverage range, Review backlog, Evidence triage gate, Artifact audit report
-     - Duration/coverage ranges, queue totals, offline triage sign-off and artifact audit
+     - Build durations, Coverage range, Review backlog, Evidence triage gate, Artifact audit report, Go quality playbook, Java quality playbook, JS quality playbook, Python quality playbook, SCA & SAST gate report
+     - Build/coverage metrics, offline Go/Java/JS/Python quality playbooks, SCA/SAST triage, and artifact audits
 
 Check the :doc:`workflow-collections` table for each file and its expected results.
 

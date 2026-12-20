@@ -44,7 +44,9 @@ def verify_workspace():
         repo = ROOT / "flow" / ("blackdagger-" + category)
         files.extend((repo / "README.md", repo / "ARCHIVE.md"))
         archive = (repo / "ARCHIVE.md").read_text(encoding="utf-8")
-        legacy = sorted(repo.glob("*.yaml"))
+        if list(repo.glob("*.yaml")):
+            raise ValueError(f"Unexpected top-level legacy YAML in {category}")
+        legacy = sorted((repo / "legacy-archive").glob("*.yaml"))
         if len(legacy) != expected or archive.count("| Excluded ·") != expected:
             raise ValueError(f"Review historical inventory in {category}")
         for path in legacy:
@@ -54,7 +56,7 @@ def verify_workspace():
 
     table = (COMPONENTS / "workflow-collections.rst").read_text(encoding="utf-8")
     examples = json.loads((MANAGEMENT / "library.json").read_text(encoding="utf-8"))
-    if len(examples) != 15:
+    if len(examples) != 30:
         raise ValueError("Check the collection sizes")
     calculations = {"length": len, "min": min, "max": max, "add": sum,
                     "unique | length": lambda xs: len(set(xs))}

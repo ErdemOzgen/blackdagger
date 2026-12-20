@@ -23,7 +23,7 @@
 
 ## Launch in 10 Seconds
 
-BlackDagger **3.0** unifies the entire experience into **one portable binary** (`blackdagger` on macOS/Linux, `blackdagger.exe` on Windows 11 x64) with the dark web UI, bundled Inter fonts, 15 offline workflow templates, GoTTY System Terminal, and 17-tool MCP server built right in.
+BlackDagger **3.0** unifies the entire experience into **one portable binary** (`blackdagger` on macOS/Linux, `blackdagger.exe` on Windows 11 x64) with the dark web UI, bundled Inter fonts, 30 offline workflow templates, interactive Admin Host Shell + GoTTY System Terminal, and 17-tool MCP server built right in.
 
 ```sh
 make blackdagger
@@ -67,7 +67,7 @@ See the [Unified CLI & Configuration Reference](docs/source/components/commands.
 ## Built for Real Operations
 
 ### Visual Workflows, Approvals & Error Investigation
-- **15 verified offline templates**: 5 templates per collection (`default`, `cart`, `devsecops`) covering integer calculations, config validation, human change approvals, release manifest reports, state migration checks, evidence triage gates, and artifact audits—backed by 16 built-in offline actions and custom typed wrappers.
+- **30 verified offline templates**: 10 templates per collection (`default`, `cart`, `devsecops`) covering calculations, conditional routing, state handoff, artifact I/O, human change approvals, SBOM/signature/drift/rollback checks, and Go/Java/JS/Python/SCA-SAST quality playbooks—backed by 16 built-in offline actions and custom typed wrappers. Legacy Classic files live cleanly under `legacy-archive/` in each collection repo.
 - **Versioned editor & interactive graph**: Compare up to **20 saved revisions** side-by-side and load any previous revision cleanly, inspect a zoomable dependency graph with explicit sequential execution notes, and jump directly from any step error or remediation hint to its highlighted lines via **Locate step in YAML**.
 - **Human approval gates**: Pause on `human.task` steps, record SSE-safe **Decision notes** stamped with actor and UTC timestamp, and trace bidirectional retry chains (**Previous attempt** ↔ **Next retry**).
 - **Scalable history & masked-first search**: Cursor-paginate past 100+ runs with state filters and search across all log pages safely—every line is masked *before* matching so redacted secrets can never be probed.
@@ -94,7 +94,7 @@ Once `blackdagger start-all` opens your browser:
 3. Click any node in the zoomable graph to inspect **Step details**, highlight its lines in **YAML**, or search **Masked output** across all pages.
 4. Open **System Terminal → Administration** to inspect active sessions and sanitized audit logs, or open **Connections** to adjust workspace settings and inspect all 17 active MCP tools.
 
-Continue with the [Quick Start Walkthrough](docs/source/quickstart.rst), [Run Inspector Guide](docs/source/components/management.rst), and [15 Verified Templates](docs/source/components/workflow-collections.rst).
+Continue with the [Quick Start Walkthrough](docs/source/quickstart.rst), [Run Inspector Guide](docs/source/components/management.rst), and [30 Verified Templates](docs/source/components/workflow-collections.rst).
 
 ---
 
@@ -113,7 +113,7 @@ Continue with the [Quick Start Walkthrough](docs/source/quickstart.rst), [Run In
 | Module | What it provides | Guide |
 | --- | --- | --- |
 | **BlackDagger Core** (`3.0.0-local`) | Unified single binary (`blackdagger` / `blackdagger.exe`), dark web UI, API v2, workflow engine, Wiki, System Terminal, and MCP. | [Setup & Operations](MANAGEMENT.md) |
-| **Workflow Collections** (`flow/*`) | 15 verified offline templates across `default`, `cart`, and `devsecops` plus static compatibility audits of 64 historical YAML files. | [Collections](docs/source/components/workflow-collections.rst) |
+| **Workflow Collections** (`flow/*`) | 30 verified offline templates (10 each across `default`, `cart`, and `devsecops`) plus static audits of 64 legacy YAML files archived under `legacy-archive/`. | [Collections](docs/source/components/workflow-collections.rst) |
 | **Blackcart** | Hardened non-root (`UID 65532`) scratch Docker packaging and offline SHA-256 package inventory verification. | [Blackcart](docs/source/components/blackcart.rst) · [Compose](docs/source/docker-compose.rst) |
 | **Web Kit** (`2.4.2`) | Optional Manifest V3 Chromium companion for paired read-only status popups and approval-gated local demo replay. | [Web Kit](docs/source/components/web-kit.rst) |
 | **GitHub Infra** | Tamper-evident passive archive of 30 retired workflow definitions with offline governance verification. | [GitHub Infra](docs/source/components/github-infra.rst) |

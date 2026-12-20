@@ -358,10 +358,10 @@ async function run() {
   )
   await capture(page, '10-masked-log-search', false)
 
-  // 4. 15 offline templates + Change approval workflow + Editor version history + Graph zoom + Human approval note.
+  // 4. 30 offline templates + Change approval workflow + Editor version history + Graph zoom + Human approval note.
   await page.goto(base + '#library')
   await page.locator('#view[data-page="library"]').waitFor()
-  check('Library15Templates', (await page.locator('[data-template]').count()) === 15)
+  check('Library30Templates', (await page.locator('[data-template]').count()) === 30)
   await capture(page, '05-library-15-templates', true)
   await page.locator('[data-template="change-approval"] button').click()
   await page.locator('#view[data-page="editor"]').waitFor()

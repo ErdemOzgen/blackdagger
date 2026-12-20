@@ -399,7 +399,7 @@ async function workflow(n, folder, out) {
         await page.locator('nav a[href="#library"]').click()
         await visible('Daily volume')
         check(
-          (await page.locator('[data-template]').count()) === 15,
+          (await page.locator('[data-template]').count()) === 30,
           'ReviewedTemplates',
         )
         await shot('library')
@@ -407,7 +407,7 @@ async function workflow(n, folder, out) {
         await page.locator('a[href="#library/cart"][aria-current]').waitFor()
         await visible('Inventory totals')
         check(
-          (await page.locator('[data-template]').count()) === 5,
+          (await page.locator('[data-template]').count()) === 10,
           'CategoryFilter',
         )
         await page.locator('a[href="#library/"]').click()

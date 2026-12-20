@@ -103,7 +103,7 @@ const { chromium } = require('playwright'),
       await collect()
     }
     await p.locator('[data-tab=flows]').click()
-    assert.equal(await p.locator('#cards article').count(), 15)
+    assert.equal(await p.locator('#cards article').count(), 30)
     await collect()
     await p.locator('#cards button').first().click()
     assert.match(
@@ -113,7 +113,7 @@ const { chromium } = require('playwright'),
     for (const name of ['Default', 'Cart', 'DevSecOps']) {
       await p.getByRole('button', { name, exact: true }).click()
       await p.waitForFunction(
-        () => document.querySelectorAll('#cards article').length === 5,
+        () => document.querySelectorAll('#cards article').length === 10,
       )
     }
     await p.locator('#blocked').click()
@@ -142,7 +142,7 @@ const { chromium } = require('playwright'),
       links: links.size,
       modules: 13,
       terminalViews: 4,
-      templates: 15,
+      templates: 30,
       items: 86,
       blocked: 3,
       scenes: 11,

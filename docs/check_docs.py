@@ -115,7 +115,7 @@ def check_catalogs():
     return dict(
         indexLinks=check_index(),
         explicitEnvBindings=len(env),
-        templates=covered("blackdagger-yamls", library, 15, literal=False),
+        templates=covered("blackdagger-yamls", library, 30, literal=False),
         actions=covered("blackdagger-yamls", actions, 16),
         mcpTools=covered("mcp", tools, 17),
         terminalCommands=covered("commands", commands, 17),

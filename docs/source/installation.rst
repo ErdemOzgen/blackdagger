@@ -3,8 +3,8 @@ Installation and first launch
 
 BlackDagger |release| delivers **one unified executable** (``blackdagger`` on
 macOS/Linux, ``blackdagger.exe`` on Windows 11 x64) with its dark web UI,
-Inter fonts, 15 offline workflow templates, local action engine, GoTTY System
-Terminal, and 17-tool scoped MCP server compiled in. Go, Node, Docker,
+Inter fonts, 30 offline workflow templates, local action engine, interactive
+Admin Host Shell + GoTTY System Terminal, and 17-tool scoped MCP server compiled in. Go, Node, Docker,
 Blackcart, Web Kit, and external AI accounts are completely optional at runtime.
 
 Zero-config launch (``start-all``)

@@ -3,9 +3,9 @@ Platforms and editions
 
 BlackDagger |release| unifies the product around **one portable single binary**
 (``blackdagger`` / ``blackdagger.exe``) that runs identically across macOS,
-Linux, Docker, and Windows 11 x64. Its embedded dark web UI, 15 offline
-templates, versioned editor, multi-page Wiki, read-only GoTTY **System
-Terminal** with dedicated admin governance, and 17-tool scoped **MCP** server
+Linux, Docker, and Windows 11 x64. Its embedded dark web UI, 30 offline
+templates, versioned editor, multi-page Wiki, Admin-only interactive **Host
+Shell** + read-only GoTTY **System Terminal**, and 17-tool scoped **MCP** server
 are bundled into that single executable.
 
 For existing Unix operators who depend on legacy shell/cron DAG files, the
@@ -21,7 +21,7 @@ For existing Unix operators who depend on legacy shell/cron DAG files, the
      - Verification for |release|
    * - Windows 11 x64
      - Unified standalone ``blackdagger.exe`` with ``start-all``, embedded UI,
-       15 offline templates, System Terminal, and scoped MCP. Local browser required.
+       30 offline templates, ConPTY Host Shell + System Terminal, and scoped MCP. Local browser required.
      - Cross-compiled (`COMPILED_ONLY`, `UNSIGNED_TEST_ONLY`). PE32+ format,
        SHA-256, CycloneDX SBOM, and 27 embedded assets parity verified. Native
        checks (W02, W05, W06) and 11 owner manual checks remain open.
@@ -61,7 +61,7 @@ Unified BlackDagger vs. legacy Classic
        ``BLACKDAGGER_*``, CLI flags, and in-app Workspace configuration
      - Manual ``config.yaml``, flags, and environment variables (:doc:`config`)
    * - Workflow authoring
-     - 15 offline templates, 16 local actions, typed wrappers, 20-revision
+     - 30 offline templates, 16 local actions, typed wrappers, 20-revision
        version history with diff, zoomable dependency graph, static validation
      - :doc:`yaml_format`, parameters, imports, callbacks, and shell/remote :doc:`executors`
    * - Execution & history

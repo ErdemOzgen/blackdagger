@@ -40,7 +40,14 @@ func TestLegacyFlowStaticCompatibility(t *testing.T) {
 	var reports []legacyStaticReport
 	for _, cat := range categories {
 		dir := filepath.Join(flowRoot, "blackdagger-"+cat.name)
-		matches, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+		topLevel, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+		if err != nil {
+			t.Fatalf("glob top-level %s: %v", cat.name, err)
+		}
+		if len(topLevel) != 0 {
+			t.Fatalf("category %s: expected 0 top-level legacy files (moved to legacy-archive/), got %d", cat.name, len(topLevel))
+		}
+		matches, err := filepath.Glob(filepath.Join(dir, "legacy-archive", "*.yaml"))
 		if err != nil {
 			t.Fatalf("glob %s: %v", cat.name, err)
 		}
